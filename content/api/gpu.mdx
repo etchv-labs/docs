@@ -11,11 +11,11 @@ On Business or Enterprise plans, you can ask any embedding or detection endpoint
 Add `accelerator=gpu` to a sync or async request. Use `accelerator=cpu` to request CPU explicitly.
 
 ```sh
-curl --fail-with-body "https://api.etchv.com/watermarks/videos/async?accelerator=gpu" \
+curl --fail-with-body "https://api.etchv.com/watermarks/images/async?accelerator=gpu" \
   -H "X-API-Key: $ETCHV_API_KEY" \
-  -H "Idempotency-Key: launch-video-partner-42" \
-  -F 'file=@launch.mp4' \
-  -F 'data={"asset":"launch-video","recipient":"partner-42"}'
+  -H "Idempotency-Key: launch-image-partner-42" \
+  -F 'file=@launch.png' \
+  -F 'data={"asset":"launch-image","recipient":"partner-42"}'
 ```
 
 | SDK | Option |
@@ -35,7 +35,9 @@ Etchv holds 3× the normal credits when the request starts. If the work runs on 
 
 ## GPU readiness
 
-An active Business or Enterprise workspace keeps GPU capacity running and ready (“warm”). Extra capacity can take a few minutes to start. Requests run on CPU while it starts.
+Etchv starts GPUs on request and switches them off when no one is using them. Starting one takes a few minutes; requests run on CPU meanwhile.
+
+Queued jobs and wake-up requests start a GPU. Instant watermark checks don’t, so [wake it first](#start-the-gpu). Active Enterprise workspaces keep a GPU running.
 
 ### Check readiness
 

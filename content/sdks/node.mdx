@@ -30,13 +30,12 @@ console.log(detection.watermarkId, detection.confidence);
 
 `getApiKeyInfo` checks your key and uses no credits. Save the output bytes exactly as returned; don't re-encode them.
 
-## Documents and video
+## Images and documents
 
 | Media | Embed / detect methods |
 | --- | --- |
 | [Images](/docs/api/embed) | `embedImage` / `detectImage` |
 | [PDFs](/docs/api/documents) | `embedDocument` / `detectDocument` |
-| [Videos](/docs/api/videos) | `embedVideo` / `detectVideo` |
 
 For every media type, the watermarked file is in `result.image` (`Uint8Array`), in its original format. Embedding also returns `watermarkId`, `requestId`, `contentType`, `filename`, `assetId`, `sourceAssetId` and `storageDeliveryId`.
 
@@ -59,7 +58,7 @@ Detection returns the watermark it found, a confidence score and results for eac
 
 ## Errors and recovery
 
-Embedding and video detection retry and check for results automatically. Image and document detection, downloads and batch archives retry a dropped connection. Detection resends with the same idempotency key, and the API returns the first result at no extra charge.
+Embedding retries and checks for results automatically. Detection, downloads and batch archives retry a dropped connection. Detection resends with the same idempotency key, and the API returns the first result at no extra charge.
 
 It keeps that result for 24 hours; pass `keepResult: false` to keep nothing, and a retry then runs detection again at no charge, uploading a large file again first. The detection requests stay within one client timeout counted from the first send; the new upload is bounded like any upload. Errors from a keyed call carry its `idempotencyKey`.
 
@@ -152,7 +151,7 @@ await client.revokeLink(link.id);
 
 ## Async jobs and webhooks
 
-To get a receipt without waiting for the result, use `submitEmbed` / `submitDetection`. Media types: `images`, `documents`, `videos`.
+To get a receipt without waiting for the result, use `submitEmbed` / `submitDetection`. Media types: `images`, `documents`.
 
 Check status with `getJob(requestId)` for embedding and `getJob(requestId, { detect: true })` for detection.
 
@@ -167,7 +166,7 @@ const job = await client.submitEmbed('documents', pdfBytes, {delivery: 'delivery
 const status = await client.getJob(job.request_id); // queued, running, retrying, succeeded, failed
 const result = await client.getEmbedResult(job.request_id);
 
-const scan = await client.submitDetection('videos', videoBytes, { idempotencyKey: 'scan_001' });
+const scan = await client.submitDetection('documents', pdfBytes, { idempotencyKey: 'scan_001' });
 const detection = await client.getDetectionResult(scan.request_id);
 ```
 

@@ -25,7 +25,7 @@ curl --get https://api.etchv.com/assets \
 | `limit` | 1–100; default `25` |
 | `cursor` | Previous response’s `next_cursor` |
 | `kind` | `source` or `watermarked`; omit for both |
-| `media_type` | `image`, `document` or `video`; omit for all |
+| `media_type` | `image` or `document`; omit for all |
 | `watermark_id` | Exact 64-character hexadecimal watermark ID |
 
 Returns `{ "items": [...], "next_cursor": "..." }`, newest first. Use the same filters and Organization for every page. Stop when `next_cursor` is `null`. The list leaves out metadata contents. Read a single record to get them.

@@ -7,7 +7,7 @@
           "slug": "",
           "file": "overview.mdx",
           "title": "Overview",
-          "description": "Etchv watermarking API docs. Add an invisible watermark to images and videos, or watermark PDFs, then detect it to match each copy to your records."
+          "description": "Etchv watermarking API docs. Add an invisible watermark to images, PDFs and documents, then detect it to match each copy to your records."
         },
         {
           "slug": "quickstart",
@@ -25,7 +25,7 @@
           "slug": "billing",
           "file": "billing.mdx",
           "title": "Plans and credits",
-          "description": "Etchv watermarking plans and credits: the 7-day free trial, which formats each plan includes, what uses credits, rate limits and how to cancel."
+          "description": "Etchv watermarking plans and credits: the 7-day free trial, what each plan includes, what uses credits, rate limits and how to cancel."
         },
         {
           "slug": "mcp",
@@ -106,7 +106,7 @@
           "slug": "api/batches",
           "file": "api/batches.mdx",
           "title": "Batches",
-          "description": "Bulk watermarking API: watermark up to 100 images, PDFs or videos in one batch, each with its own data, then download each result or one zip."
+          "description": "Bulk watermarking API: watermark up to 100 images, PDFs or documents in one batch, each with its own data, then download each result or one zip."
         },
         {
           "slug": "api/links",
@@ -143,12 +143,6 @@
           "file": "api/documents.mdx",
           "title": "PDF watermarking",
           "description": "PDF watermarking API reference: watermark PDF pages while keeping text selectable and vector content intact. Pages are not flattened. Up to 50 MB and 2,000 pages."
-        },
-        {
-          "slug": "api/videos",
-          "file": "api/videos.mdx",
-          "title": "Video watermarking",
-          "description": "Video watermarking API reference: add an invisible watermark to every frame of H.264 MP4 and MOV files while keeping supported audio. Up to 20 MB."
         },
         {
           "slug": "api/assets",
@@ -200,37 +194,37 @@
           "slug": "sdks/node",
           "file": "sdks/node.mdx",
           "title": "Node.js",
-          "description": "Node.js watermarking SDK for Etchv. Watermark images, PDFs and videos, detect watermarks, and manage assets from your server. TypeScript types included."
+          "description": "Node.js watermarking SDK for Etchv. Watermark images, PDFs and documents, detect watermarks, and manage assets from your server. TypeScript types included."
         },
         {
           "slug": "sdks/python",
           "file": "sdks/python.mdx",
           "title": "Python",
-          "description": "Python watermarking SDK for Etchv. Watermark images, PDFs and videos, detect watermarks, and manage assets with a fully typed client. Install with pip."
+          "description": "Python watermarking SDK for Etchv. Watermark images, PDFs and documents, detect watermarks, and manage assets with a fully typed client. Install with pip."
         },
         {
           "slug": "sdks/go",
           "file": "sdks/go.mdx",
           "title": "Go",
-          "description": "Go watermarking SDK for Etchv. Watermark images, PDFs and videos, detect watermarks, and handle assets, async jobs and webhooks from your Go service."
+          "description": "Go watermarking SDK for Etchv. Watermark images, PDFs and documents, detect watermarks, and handle assets, async jobs and webhooks from your Go service."
         },
         {
           "slug": "sdks/rust",
           "file": "sdks/rust.mdx",
           "title": "Rust",
-          "description": "Rust watermarking SDK for Etchv. Watermark images, PDFs and videos, detect watermarks, and handle assets, async jobs and webhooks from your Rust code."
+          "description": "Rust watermarking SDK for Etchv. Watermark images, PDFs and documents, detect watermarks, and handle assets, async jobs and webhooks from your Rust code."
         },
         {
           "slug": "sdks/csharp",
           "file": "sdks/csharp.mdx",
           "title": "C#",
-          "description": "C# and .NET watermarking SDK for Etchv. Watermark images, PDFs and videos, detect watermarks, and handle assets, async jobs and webhooks in .NET."
+          "description": "C# and .NET watermarking SDK for Etchv. Watermark images, PDFs and documents, detect watermarks, and handle assets, async jobs and webhooks in .NET."
         },
         {
           "slug": "sdks/java",
           "file": "sdks/java.mdx",
           "title": "Java",
-          "description": "Java watermarking SDK for Etchv. Watermark images, PDFs and videos, detect watermarks, and handle assets, async jobs and webhooks from your Java app."
+          "description": "Java watermarking SDK for Etchv. Watermark images, PDFs and documents, detect watermarks, and handle assets, async jobs and webhooks from your Java app."
         }
       ]
     }

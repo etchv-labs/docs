@@ -15,38 +15,34 @@ and records stay.
 
 Upgrade in [Billing](/dashboard/billing). Paid credits arrive in the same workspace
 once your payment is confirmed. Etchv spends unused trial credits first, until they
-would have expired. Your paid plan's format limits apply as soon as you upgrade.
-Extra workspaces do not get another trial.
+would have expired. Extra workspaces do not get another trial.
 
 Trial files are kept for 30 days. If you upgrade before a file expires, Etchv keeps
 it for a year from the day it was created.
 
 </Details>
 
-## Plans and formats
+## Plans
 
 <ResponsiveTable>
 
-| Plan | Monthly | Annual, paid upfront | Credits / month | Formats |
-| --- | --- | --- | --- | --- |
-| Launch | $19 | $182.40 | 250 | All supported images |
-| Growth | $49 | $470.40 | 1,000 | Images, PDFs and video |
-| Scale | $99 | $950.40 | 2,500 | Images, PDFs and video |
-| Business | $499 | $4,790.40 | 15,000 | Images, PDFs and video |
-| Enterprise | Custom | Custom | Agreed allowance | All supported formats |
+| Plan | Monthly | Annual, paid upfront | Credits / month |
+| --- | --- | --- | --- |
+| Launch | $19 | $182.40 | 250 |
+| Growth | $49 | $470.40 | 1,000 |
+| Scale | $99 | $950.40 | 2,500 |
+| Business | $499 | $4,790.40 | 15,000 |
+| Enterprise | Custom | Custom | Agreed allowance |
 
 </ResponsiveTable>
 
 Prices are in USD before tax. Annual billing saves 20%. Credits arrive each month.
 Each month's credits expire when that monthly allocation ends, including on Annual plans.
 
-Plans and credits belong to an Organization. Members share its allowance. Only the
-owner can change billing. Image access includes supported animation, TIFF pages
-and Photoshop layers.
+Every plan includes images, PDFs, Word and PowerPoint.
 
-Format limits apply to both embedding and detection, in the dashboard and the API.
-If your plan does not include a format, the request returns `403` before any credits
-are reserved.
+Plans and credits belong to an Organization. Members share its allowance. Only the
+owner can change billing.
 
 ## What uses credits
 
@@ -54,8 +50,7 @@ are reserved.
 | --- | --- |
 | Image embed | 1 per file, including its frames, pages and layers |
 | PDF embed | 1 per page; an eight-page PDF costs 8 |
-| Video embed | 1 per started 24 frames, about a second; a 120-frame clip costs 5 |
-| Detect, any image, PDF or video | 1 per file, even when no watermark is found |
+| Detect, any image or document | 1 per file, even when no watermark is found |
 | Asset management, saved downloads, job retries | No additional credits |
 
 Embedding and detection are charged separately. If an operation fails, its reserved

@@ -29,13 +29,12 @@ with Etchv(os.environ["ETCHV_API_KEY"]) as client:
 
 `check_api_key` checks your key and uses no credits. Save the output bytes exactly as returned; don't re-encode them.
 
-## Documents and video
+## Images and documents
 
 | Media | Embed / detect methods |
 | --- | --- |
 | [Images](/docs/api/embed) | `embed_image` / `detect_image` |
 | [PDFs](/docs/api/documents) | `embed_document` / `detect_document` |
-| [Videos](/docs/api/videos) | `embed_video` / `detect_video` |
 
 For every media type, the watermarked file is in `result.image`, in its original format. Embedding also returns `watermark_id`, `request_id`, `content_type`, `filename`, `asset_id`, `source_asset_id` and `storage_delivery_id`.
 
@@ -59,7 +58,7 @@ Use a `with` block (a context manager) so the client closes when you are done. R
 
 ## Errors and recovery
 
-Embedding and video detection retry and check for results automatically. Image and document detection, downloads and batch archives retry a dropped connection. Detection resends with the same idempotency key, and the API returns the first result at no extra charge.
+Embedding retries and checks for results automatically. Detection, downloads and batch archives retry a dropped connection. Detection resends with the same idempotency key, and the API returns the first result at no extra charge.
 
 It keeps that result for 24 hours; pass `keep_result=False` to keep nothing, and a retry then runs detection again at no charge, uploading a large file again first. The detection requests stay within one client timeout counted from the first send; the new upload is bounded like any upload. Errors from a keyed call carry its `idempotency_key`.
 
@@ -144,7 +143,7 @@ client.revoke_link(link["id"])
 
 ## Async jobs and webhooks
 
-To get a receipt without waiting for the result, use `submit_embed` / `submit_detection`. Media types: `images`, `documents`, `videos`.
+To get a receipt without waiting for the result, use `submit_embed` / `submit_detection`. Media types: `images`, `documents`.
 
 Check status with `get_job(request_id)` for embedding and `get_job(request_id, detect=True)` for detection.
 
@@ -159,7 +158,7 @@ status = client.get_job(job["request_id"])  # queued, running, retrying, succeed
 if status["status"] == "succeeded":
     result = client.get_embed_result(job["request_id"])
 
-scan = client.submit_detection("videos", video_bytes, idempotency_key="scan_001")
+scan = client.submit_detection("documents", pdf_bytes, idempotency_key="scan_001")
 detection = client.get_detection_result(scan["request_id"])
 ```
 

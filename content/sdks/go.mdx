@@ -40,13 +40,12 @@ func main() {
 
 `CheckAPIKey` checks your API key and uses no credits. Save the output bytes as they are. Do not re-encode the file.
 
-## Images, documents and video
+## Images and documents
 
 | Media | Embed / detect methods |
 | --- | --- |
 | [Images](/docs/api/embed) | `EmbedImage` / `DetectImage` |
 | [PDFs](/docs/api/documents) | `EmbedDocument` / `DetectDocument` |
-| [Videos](/docs/api/videos) | `EmbedVideo` / `DetectVideo` |
 
 For every media type, `result.Bytes` holds the watermarked file in its original format. Embedding also returns `WatermarkID`, `RequestID`, `ContentType`, `Filename`, `AssetID`, `SourceAssetID` and `StorageDeliveryID`.
 
@@ -62,7 +61,7 @@ The default timeout is 120 seconds. Every call takes a context, so you can cance
 
 ## Retries and recovery
 
-Embedding and video detection retry and check job status for you. Image and document detection, `DownloadAsset`, `DownloadStorageDelivery` and batch archives retry a dropped connection within the client timeout. Detection resends with the same idempotency key, and the API returns the first result at no extra charge.
+Embedding retries and checks job status for you. Detection, `DownloadAsset`, `DownloadStorageDelivery` and batch archives retry a dropped connection within the client timeout. Detection resends with the same idempotency key, and the API returns the first result at no extra charge.
 
 It keeps that result for 24 hours; set `Options.KeepResult` to `etchv.Bool(false)` to keep nothing, and a retry then runs detection again at no charge, uploading a large file again first. The detection requests stay within one client timeout counted from the first send; the new upload is bounded like any upload. Errors from a keyed call carry its `IdempotencyKey`.
 
@@ -147,7 +146,7 @@ _, err = client.RevokeLink(ctx, link.ID)
 
 ## Async jobs and webhooks
 
-To start a job without waiting for the result, call `SubmitEmbed` or `SubmitDetection`. You get a receipt back. Set the media type with `etchv.MediaImages`, `etchv.MediaDocuments` or `etchv.MediaVideos`.
+To start a job without waiting for the result, call `SubmitEmbed` or `SubmitDetection`. You get a receipt back. Set the media type with `etchv.MediaImages` or `etchv.MediaDocuments`.
 
 Check an embedding job with `GetEmbedJob` and a detection job with `GetDetectionJob`.
 

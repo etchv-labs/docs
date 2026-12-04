@@ -43,13 +43,12 @@ class Example {
 
 `getApiKeyInfo` checks your API key and uses no credits. Save the output bytes as they are. Do not re-encode the file.
 
-## Images, documents and video
+## Images and documents
 
 | Media | Embed / detect methods |
 | --- | --- |
 | [Images](/docs/api/embed) | `embedImage` / `detectImage` |
 | [PDFs](/docs/api/documents) | `embedDocument` / `detectDocument` |
-| [Videos](/docs/api/videos) | `embedVideo` / `detectVideo` |
 
 For every media type, `result.bytes()` holds the watermarked file in its original format. Embedding also returns `watermarkId()`, `requestId()`, `contentType()`, `filename()`, `assetId()`, `sourceAssetId()` and `storageDeliveryId()`.
 
@@ -63,7 +62,7 @@ Detection returns the watermark it found, a confidence score, and results for ea
 
 ## Retries and recovery
 
-Embedding and video detection retry and check job status for you. Image and document detection, downloads and batch archives retry a dropped connection. Detection resends with the same idempotency key, and the API returns the first result at no extra charge.
+Embedding retries and checks job status for you. Detection, downloads and batch archives retry a dropped connection. Detection resends with the same idempotency key, and the API returns the first result at no extra charge.
 
 It keeps that result for 24 hours; pass `withKeepResult(false)` to keep nothing, and a retry then runs detection again at no charge, uploading a large file again first. The detection requests stay within one client timeout counted from the first send; the new upload is bounded like any upload.
 
@@ -147,7 +146,7 @@ client.revokeLink(link.id());
 
 ## Async jobs and webhooks
 
-To start a job without waiting for the result, call `submitEmbed` or `submitDetection`. Set the media type to `images`, `documents` or `videos`. The call returns a JSON receipt.
+To start a job without waiting for the result, call `submitEmbed` or `submitDetection`. Set the media type to `images` or `documents`. The call returns a JSON receipt.
 
 Check an embedding job with `getJob(requestId, false)` and a detection job with `getJob(requestId, true)`.
 

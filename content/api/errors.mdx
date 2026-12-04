@@ -6,7 +6,7 @@ Use the HTTP status and the JSON `detail` field to handle a failure. Save the `X
 | --- | --- |
 | `401` · Authentication | Check the API key |
 | `402` · Billing | Check the plan, credit balance and pending reservations |
-| `403` · Access | Check [scopes](/docs/authentication), membership, [formats](/docs/billing) and [GPU eligibility](/docs/api/gpu) |
+| `403` · Access | Check [scopes](/docs/authentication), membership and [GPU eligibility](/docs/api/gpu) |
 | `404` · Not found | Check the ID in the request (asset, job, webhook or destination) and the Organization |
 | `409` · Conflict | Check idempotency inputs or reload a stale asset version. A resent detection’s `code` says why: [send a request again](/docs/api/detect#send-a-request-again) |
 | `410` · Unavailable result | Check the asset library; the file may be expired or deleted |
@@ -23,7 +23,7 @@ Limits apply to all your Organization’s keys and dashboard use combined. See [
 | Limit | What counts |
 | --- | --- |
 | Requests per minute | Every authenticated request, including polling, downloads and refused requests; resets each minute |
-| Concurrent operations | Queued or running embedding and async detection jobs, plus durable video detection |
+| Concurrent operations | Queued or running embedding and async detection jobs |
 
 Synchronous image and PDF detection count only toward requests per minute. Replaying an existing job does not use another concurrent slot. [Batch](/docs/api/batches) files are never refused for concurrency; they wait their turn, and each batch poll is one request.
 
@@ -36,7 +36,7 @@ A `429` response reserves no credits. Its `detail` includes `code` (`rate_limite
 | `X-RateLimit-Remaining` | Requests left this minute |
 | `X-RateLimit-Reset` | Minute reset time, as Unix seconds |
 
-When you poll (check a job’s status again and again), wait at least the job’s `Retry-After`: 6 seconds on Trial and Launch, 2 on other plans. [Webhooks](/docs/api/webhooks) let you skip polling. SDKs retry `429` for embedding, video detection and polling until the client timeout. Other calls return the error.
+When you poll (check a job’s status again and again), wait at least the job’s `Retry-After`: 6 seconds on Trial and Launch, 2 on other plans. [Webhooks](/docs/api/webhooks) let you skip polling. SDKs retry `429` for embedding and polling until the client timeout. Other calls return the error.
 
 ## Image limits
 
@@ -55,7 +55,6 @@ Send the encoded file bytes and a JSON `data` object that is not empty. URLs and
 
 <Cards>
   <Card href="/docs/api/documents#supported-files" title="PDF limits">Size, page count and document features.</Card>
-  <Card href="/docs/api/videos#supported-files" title="Video limits">Codecs, duration, frames and audio.</Card>
 </Cards>
 
 ## Batch limits
@@ -79,7 +78,7 @@ A batch item that is `rejected` was refused before processing and is never charg
 | `upload_expired` | The upload expired before the file was checked | Send it in a new batch |
 | `upload_rejected` | The uploaded file was already refused | Fix the file and send it in a new batch |
 | `invalid_input` | The file failed the checks a single request makes, such as format, size, pages or frames | Fix the file using `error_detail` |
-| `refused` | Your plan or settings refused the file, such as a format your plan does not include | Check `error_detail` |
+| `refused` | Your plan or settings refused the file | Check `error_detail` |
 | `insufficient_credits` | Credits ran out; this item and every later one are rejected | Add credits, then send the rejected files again |
 | `cancelled` | The batch was canceled before this file ran | Send it in a new batch if you still need it |
 | `admission_failed` | Etchv could not check the file after repeated attempts | Send it in a new batch |

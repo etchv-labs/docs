@@ -36,13 +36,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 `get_api_key_info` checks your API key and uses no credits. Save the output bytes as they are. Do not re-encode the file.
 
-## Images, documents and video
+## Images and documents
 
 | Media | Embed / detect methods |
 | --- | --- |
 | [Images](/docs/api/embed) | `embed_image` / `detect_image` |
 | [PDFs](/docs/api/documents) | `embed_document` / `detect_document` |
-| [Videos](/docs/api/videos) | `embed_video` / `detect_video` |
 
 For every media type, `result.bytes` holds the watermarked file in its original format. Embedding also returns `watermark_id`, `request_id`, `content_type`, `filename`, `asset_id`, `source_asset_id` and `storage_delivery_id`.
 
@@ -56,7 +55,7 @@ Detection returns the watermark it found, a confidence score, and results for ea
 
 ## Retries and recovery
 
-Embedding and video detection retry and check job status for you. Image and document detection, downloads and in-memory batch archives retry a dropped connection. Detection resends with the same idempotency key, and the API returns the first result at no extra charge.
+Embedding retries and checks job status for you. Detection, downloads and in-memory batch archives retry a dropped connection. Detection resends with the same idempotency key, and the API returns the first result at no extra charge.
 
 It keeps that result for 24 hours; pass `keep_result(false)` to keep nothing, and a retry then runs detection again at no charge, uploading the file again if it went through an upload. The detection requests stay within one client timeout counted from the first send; the new upload is bounded like any upload. Errors carry the idempotency key so you can resend.
 
@@ -142,7 +141,7 @@ client.revoke_link(&link.id)?;
 
 ## Async jobs and webhooks
 
-To start a job without waiting for the result, call `submit_embed` or `submit_detection`. You get a receipt back. Set the media type with `Media::Image`, `Media::Document` or `Media::Video`.
+To start a job without waiting for the result, call `submit_embed` or `submit_detection`. You get a receipt back. Set the media type with `Media::Image` or `Media::Document`.
 
 Check an embedding job with `get_job` and a detection job with `get_detection_job`.
 

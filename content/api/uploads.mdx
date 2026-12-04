@@ -12,7 +12,7 @@ than a single request can carry. The SDKs do it for you.
 ## Create an upload
 
 Declare what the file is for and its exact size in bytes. Use a key with
-`watermarks:embed` for `image`, `document` or `video`, and `watermarks:detect`
+`watermarks:embed` for `image` or `document`, and `watermarks:detect`
 for `detect`.
 
 ```bash
@@ -24,7 +24,7 @@ curl https://api.etchv.com/uploads \
 
 | Field | Meaning |
 | --- | --- |
-| `kind` | `image`, `document` or `video` to watermark; `detect` to check a delivered file |
+| `kind` | `image` or `document` to watermark; `detect` to check a delivered file |
 | `filename` | Used for the watermarked file's name |
 | `size` | The file's exact length in bytes |
 
@@ -80,14 +80,12 @@ anything else is refused with `409 upload_consumed`.
 | --- | --- |
 | `image` | 50 MB |
 | `document` | 50 MB for PDF; DOCX and PPTX 20 MB |
-| `video` | 20 MB |
-| `detect` | 192 MB images, 95 MB PDFs, 100 MB DOCX, PPTX and video |
+| `detect` | 192 MB images, 95 MB PDFs, 100 MB DOCX and PPTX |
 
-Image and document detection that answers in the same request takes files up to
+Detection that answers in the same request takes files up to
 95 MB. For larger delivered files, use `/watermarks/images/detect/async` or
 `/watermarks/documents/detect/async`; the sync endpoint answers `413` and keeps
-the upload for that request. Video detection always runs as a job and takes the
-full 100 MB.
+the upload for that request.
 
 ## Errors
 

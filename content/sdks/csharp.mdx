@@ -29,13 +29,12 @@ Console.WriteLine($"{detection.Watermarked} {detection.WatermarkId} {detection.C
 
 `GetApiKeyInfoAsync` checks your API key and uses no credits. Save the output bytes as they are. Do not re-encode the file.
 
-## Images, documents and video
+## Images and documents
 
 | Media | Embed / detect methods |
 | --- | --- |
 | [Images](/docs/api/embed) | `EmbedImageAsync` / `DetectImageAsync` |
 | [PDFs](/docs/api/documents) | `EmbedDocumentAsync` / `DetectDocumentAsync` |
-| [Videos](/docs/api/videos) | `EmbedVideoAsync` / `DetectVideoAsync` |
 
 For every media type, `result.Bytes` holds the watermarked file in its original format. Embedding also returns `WatermarkId`, `RequestId`, `ContentType`, `Filename`, `AssetId`, `SourceAssetId` and `StorageDeliveryId`.
 
@@ -51,7 +50,7 @@ Every operation takes a `CancellationToken`. Cancelling raises `OperationCancele
 
 ## Retries and recovery
 
-Embedding and video detection retry and check job status for you. Image and document detection, downloads and batch archives retry a dropped connection. Detection resends with the same idempotency key, and the API returns the first result at no extra charge.
+Embedding retries and checks job status for you. Detection, downloads and batch archives retry a dropped connection. Detection resends with the same idempotency key, and the API returns the first result at no extra charge.
 
 It keeps that result for 24 hours; set `KeepResult = false` on `RequestOptions` to keep nothing, and a retry then runs detection again at no charge, uploading a large file again first. The detection requests stay within one client timeout counted from the first send; the new upload is bounded like any upload. An `EtchvException` from detection carries its `IdempotencyKey`.
 
@@ -138,7 +137,7 @@ await client.RevokeLinkAsync(link.Id);
 
 ## Async jobs and webhooks
 
-To start a job without waiting for the result, call `SubmitEmbedAsync` or `SubmitDetectionAsync`. Set the media type to `images`, `documents` or `videos`. These calls return a `JobReceipt`. On other methods, the `Async` suffix only means C# async I/O. It does not mean a background job on the server.
+To start a job without waiting for the result, call `SubmitEmbedAsync` or `SubmitDetectionAsync`. Set the media type to `images` or `documents`. These calls return a `JobReceipt`. On other methods, the `Async` suffix only means C# async I/O. It does not mean a background job on the server.
 
 Check an embedding job with `GetJobAsync(requestId)` and a detection job with `GetJobAsync(requestId, detect: true)`.
 

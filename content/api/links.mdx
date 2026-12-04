@@ -84,7 +84,6 @@ the same key with a different body returns `409`.
 | --- | --- |
 | `400` | The `Idempotency-Key` is invalid |
 | `402` | Not enough credits, or no active plan or trial |
-| `403` | Your plan does not include the source's format |
 | `404` | The asset was not found, or the webhook endpoint was not found or is disabled |
 | `409` | The `Idempotency-Key` was used for a different link, or the asset's size is unknown; watermark the file again to share it |
 | `410` | The source file expired; watermark the file again to share it |
@@ -119,7 +118,7 @@ link could have.
 | `prepare` | Copies are made | Default for |
 | --- | --- | --- |
 | `on_open` | When each recipient first opens the link | Images, PDFs of up to 5 pages, DOCX and PPTX. Always for `allowed_domains` |
-| `on_create` | All at once, as a [batch](/docs/api/batches), when the link is created | Video and PDFs over 5 pages |
+| `on_create` | All at once, as a [batch](/docs/api/batches), when the link is created | PDFs over 5 pages |
 
 An `on_open` copy is made while the recipient waits on the page. If it isn't
 ready right away, Etchv also emails the recipient when it is. Long files
