@@ -11,7 +11,7 @@ Add this to your client’s configuration. Create the folder first and replace t
   "mcpServers": {
     "etchv": {
       "command": "npx",
-      "args": ["-y", "@etchv-labs/mcp-server@1"],
+      "args": ["-y", "@etchv-labs/mcp-server@2"],
       "env": {
         "ETCHV_API_KEY": "YOUR_ETCHV_API_KEY",
         "ETCHV_FILES_ROOT": "/absolute/path/media"
@@ -29,14 +29,14 @@ Claude Code:
 
 ```sh
 claude mcp add etchv --env ETCHV_API_KEY=YOUR_ETCHV_API_KEY \
-  --env ETCHV_FILES_ROOT=/absolute/path/media -- npx -y @etchv-labs/mcp-server@1
+  --env ETCHV_FILES_ROOT=/absolute/path/media -- npx -y @etchv-labs/mcp-server@2
 ```
 
 Codex:
 
 ```sh
 codex mcp add etchv --env ETCHV_API_KEY=YOUR_ETCHV_API_KEY \
-  --env ETCHV_FILES_ROOT=/absolute/path/media -- npx -y @etchv-labs/mcp-server@1
+  --env ETCHV_FILES_ROOT=/absolute/path/media -- npx -y @etchv-labs/mcp-server@2
 ```
 
 Keep your key out of conversations. Other clients can use the same command, arguments and environment variables.
