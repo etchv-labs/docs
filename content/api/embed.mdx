@@ -27,6 +27,8 @@ The [SDKs](/docs/sdks/node) wait for pending jobs for you.
 | --- | --- |
 | `file` · required | Encoded image bytes. Maximum 50 MB and 40 MP across all frames/pages |
 | `data` · required | A non-empty JSON object, sent as a string. Use a reference to your own delivery record |
+| `visible` | Optional. Draw a [visible watermark](/docs/api/visible) first: text and/or a logo, as a JSON object sent as a string. JPEG, PNG and WebP only; no extra credits |
+| `logo` | Optional, with `visible`. A PNG, JPEG or WebP logo for the visible watermark |
 
 Let your HTTP client set the multipart boundary (the separator between form fields).
 

@@ -1,0 +1,129 @@
+<Endpoint method="POST" path="/watermarks/images/visible" />
+
+<Facts>
+  <Fact label="Upload">JPEG, PNG, WebP · 50 MB · 40 MP</Fact>
+  <Fact label="Output">Original format and size</Fact>
+  <Fact label="Cost">No credits</Fact>
+</Facts>
+
+A visible watermark is text, a logo, or both, drawn onto the image where people
+can see it: a copyright line in a corner, or a repeated "Proof" across the
+whole picture. Etchv can draw it on its own, or draw it and then embed the
+invisible watermark into the result in one request.
+
+## Request
+
+Send multipart form data with an API key scoped to `watermarks:embed`.
+
+```sh
+curl --fail-with-body https://api.etchv.com/watermarks/images/visible \
+  -H "X-API-Key: $ETCHV_API_KEY" \
+  -F 'file=@photo.jpg' \
+  -F 'logo=@logo.png' \
+  --form-string 'visible={"text":"© 2026 Northwind Studio","position":"bottom-right","opacity":0.8,"shadow":true}' \
+  -D response-headers.txt \
+  --output photo-visible.jpg
+```
+
+| Form field | Value |
+| --- | --- |
+| `file` · required | A single-frame JPEG, PNG or WebP image. Maximum 50 MB and 40 MP |
+| `visible` · required | The [visible watermark](#visible-watermark-fields) as a JSON object, sent as a string |
+| `logo` | A PNG, JPEG or WebP logo from 16 to 4,096 pixels a side, up to 2 MB. A PNG's transparency is kept |
+| `format` | `jpeg`, `png` or `webp`. Omit to keep the input's format |
+
+The watermark needs `text`, a `logo` file, or both. With both, the logo sits to
+the left of the text.
+
+## Response
+
+`200` contains the image with its visible watermark, at full resolution, in its
+own format unless you asked for another. Save its bytes as they are, using the
+filename in `Content-Disposition`.
+
+The image keeps its color profile, resolution and EXIF metadata, including its
+orientation: the watermark is drawn upright as the photo is shown, and the
+pixels stay stored the way the camera wrote them. Transparent PNG and WebP
+images stay transparent. A JPEG is written at quality 95 and a WebP losslessly.
+
+This request adds no invisible watermark and returns no watermark ID; detection
+won't find anything in its result.
+
+## Add both watermarks in one request
+
+Send the same `visible` field, and `logo` if you have one, to
+[`POST /watermarks/images`](/docs/api/embed) or its `/async` form. Etchv draws
+the visible watermark first, then embeds the invisible watermark into the
+result, so detection works on the delivered file as for any embed.
+
+```sh
+curl --fail-with-body https://api.etchv.com/watermarks/images \
+  -H "X-API-Key: $ETCHV_API_KEY" \
+  -H "Idempotency-Key: proofs-0412-client-7" \
+  -F 'file=@proof.jpg' \
+  --form-string 'data={"delivery":"proofs-0412-client-7"}' \
+  --form-string 'visible={"text":"PROOF","tile":true,"opacity":0.3,"size":0.06}' \
+  -D response-headers.txt \
+  --output response-body
+```
+
+It costs the same as an [image embed](/docs/billing#what-uses-credits) without
+a visible watermark, and the response, jobs and retries work the same way. To
+retry with the same `Idempotency-Key`, send the same `visible` and `logo`.
+Documents don't take a visible watermark.
+
+## Visible watermark fields
+
+Every field is optional. Sizes are fractions of the image's shorter side, so one
+setting looks the same on a thumbnail and on a full-size photo.
+
+| Field | Default | Value |
+| --- | --- | --- |
+| `text` | | Up to 200 characters and 5 lines (`\n` starts a new line) |
+| `font` | `sans` | `sans` or `mono` |
+| `weight` | `medium` | `regular`, `medium` or `semibold`. `mono` draws `semibold` as `medium` |
+| `color` | `#FFFFFF` | Text color as `#RRGGBB` |
+| `opacity` | `0.6` | Text opacity from `0` to `1` |
+| `size` | `0.05` | Font size, from `0.01` to `0.5` |
+| `position` | `bottom-right` | `top-left`, `top-center`, `top-right`, `center-left`, `center`, `center-right`, `bottom-left`, `bottom-center` or `bottom-right` |
+| `margin` | `0.03` | Distance from the edges, from `0` to `0.25` |
+| `rotation` | `0` | Counterclockwise degrees, from `-180` to `180`. `30` when `tile` is on |
+| `tile` | `false` | Repeat the watermark across the whole image in staggered rows. `position` and `margin` don't apply |
+| `spacing` | `0.1` | Gap between tiles, from `0.02` to `1` |
+| `shadow` | `false` | A soft shadow behind the text |
+| `outline` | `false` | A thin outline around the text, black or white for contrast with `color` |
+| `logo_size` | `0.15` | The logo's longer side, from `0.02` to `0.5` |
+| `logo_opacity` | `0.8` | Logo opacity from `0` to `1`, on top of the logo's own transparency |
+
+Unknown fields and values of the wrong type are refused, so a typo can't
+silently fall back to a default. A watermark too large for the image, such as
+200 characters at half its height, is scaled down to fit.
+
+Some examples:
+
+```json
+{"text": "© 2026 Northwind Studio", "position": "bottom-left", "size": 0.035, "opacity": 0.9, "shadow": true}
+```
+
+```json
+{"text": "CONFIDENTIAL", "tile": true, "weight": "semibold", "color": "#000000", "opacity": 0.15, "size": 0.05}
+```
+
+```json
+{"position": "top-right", "logo_size": 0.12, "logo_opacity": 0.7}
+```
+
+Both fonts cover Latin text, and `sans` also Cyrillic. Characters a font
+doesn't include are drawn as empty boxes.
+
+## Errors
+
+| Status | Meaning |
+| --- | --- |
+| `413` | The image is over 50 MB or 40 MP, or the logo over 2 MB |
+| `415` | The file isn't a JPEG, PNG or WebP image |
+| `422` | Invalid `visible` (`detail.errors` names each field), an animated image, an unusable logo, or nothing to draw |
+| `503` | Too many images are being processed. Retry after `Retry-After` seconds |
+
+Requests count toward your plan's [rate limit](/docs/billing#api-rate-limits).
+See [errors](/docs/api/errors) for authentication and rate-limit responses.

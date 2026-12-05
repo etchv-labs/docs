@@ -133,6 +133,12 @@
           "description": "Image watermarking API reference: embed an invisible watermark in an image, keep its original format, and save the watermark ID from the response."
         },
         {
+          "slug": "api/visible",
+          "file": "api/visible.mdx",
+          "title": "Visible watermarks",
+          "description": "Draw a visible watermark, text or a logo, onto an image at full resolution, alone or together with the invisible watermark in one request."
+        },
+        {
           "slug": "api/detect",
           "file": "api/detect.mdx",
           "title": "Detect a watermark",
