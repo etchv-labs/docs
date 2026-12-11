@@ -1,4 +1,4 @@
-Each successful embed creates two linked records: one for the original upload and one for the watermarked result. Detection does not create assets. Browse them in the [dashboard](/dashboard/assets) or with the API.
+Each successful embed creates two linked records: one for the original upload and one for the watermarked result. With `keep_original=false` it creates only the result, with no `parent_asset_id`. Detection does not create assets. Browse them in the [dashboard](/dashboard/assets) or with the API.
 
 <Facts>
   <Fact label="Files">Up to 1 year on Etchv*</Fact>
@@ -127,12 +127,13 @@ Send every field you want to keep. `{}` or `null` clears metadata. Editing a rec
 | --- | --- |
 | Job result | 24 hours |
 | Etchv-hosted asset | 1 year from completion while your subscription is active; 30 days on the free trial |
+| Embedded with [`keep_watermarked=false`](/docs/storage#watermarked-files) | 24 hours, like the job result |
 | Customer bucket | Your bucket’s retention policy |
 | Asset record | Until deleted, even after the file expires |
 
 If a subscription ends, its files stay for 30 more days, but never past their first year. Subscribe again in that time to restore the full year. `file_expires_at` always shows the file’s current expiry date, so read it instead of working one out.
 
-Embedding responses include `X-Asset-ID` and `X-Source-Asset-ID`. Job status includes `asset_id` and `source_asset_id`. Replays create no extra assets or charges. Creating the asset, finishing the job and charging credits happen together, or not at all.
+Embedding responses include `X-Asset-ID` and `X-Source-Asset-ID`. Job status includes `asset_id` and `source_asset_id`, which is `null` when the original [wasn’t kept](/docs/storage#originals). Replays create no extra assets or charges. Creating the asset, finishing the job and charging credits happen together, or not at all.
 
 <Details title="Customer storage and expired files">
 

@@ -25,7 +25,7 @@
           "title": "Authentication",
           "heading": "API keys and authentication",
           "description": "Send your Etchv API key in the X-API-Key header. Create a key with only the scopes your integration needs, keep it on your server, and fix 401 and 403.",
-          "updated": "2026-12-10"
+          "updated": "2026-12-11"
         },
         {
           "slug": "billing",
@@ -54,7 +54,7 @@
           "title": "PDFs",
           "heading": "PDF watermarking API",
           "description": "POST /watermarks/documents adds an invisible watermark to every PDF page. Text stays selectable and pages are not flattened. Up to 50 MB and 2,000 pages.",
-          "updated": "2026-12-10"
+          "updated": "2026-12-11"
         },
         {
           "slug": "api/docx-pptx",
@@ -70,7 +70,7 @@
           "title": "Detect",
           "heading": "Watermark detection API",
           "description": "POST /watermarks/images/detect reads the invisible watermark in an image and returns its watermark ID and confidence as JSON. Up to 95 MB; 1 credit a file.",
-          "updated": "2026-12-10"
+          "updated": "2026-12-11"
         },
         {
           "slug": "api/errors",
@@ -78,7 +78,7 @@
           "title": "Errors and limits",
           "heading": "API errors and limits",
           "description": "Etchv API error reference: what each HTTP status means and what to do, rate-limit headers, image and batch limits, and how credits work when you retry.",
-          "updated": "2026-12-10"
+          "updated": "2026-12-11"
         }
       ]
     },
@@ -91,7 +91,7 @@
           "title": "Sync and async",
           "heading": "Sync and async requests",
           "description": "Wait for a watermarked file or submit a background job. Poll the status URL or use a webhook, and retry safely with an idempotency key at no extra charge.",
-          "updated": "2026-12-10"
+          "updated": "2026-12-11"
         },
         {
           "slug": "api/uploads",
@@ -107,7 +107,7 @@
           "title": "Batches",
           "heading": "Batch watermarking API",
           "description": "Watermark up to 100 images, PDFs or Office files in one batch, each with its own data. Poll one status URL, then download each result or one zip.",
-          "updated": "2026-12-10"
+          "updated": "2026-12-11"
         },
         {
           "slug": "api/webhooks",
@@ -136,7 +136,15 @@
           "title": "Asset library",
           "heading": "Asset library API",
           "description": "Asset library API: list, download, rename and delete your original and watermarked files. Records stay until you delete them; managing them is free.",
-          "updated": "2026-12-10"
+          "updated": "2026-12-11"
+        },
+        {
+          "slug": "api/balance",
+          "file": "api/balance.mdx",
+          "title": "Credit balance",
+          "heading": "Credit balance API",
+          "description": "Read the credits your Organization can spend now with GET /billing/balance, from any API key, and warn before processing returns 402.",
+          "updated": "2026-12-11"
         },
         {
           "slug": "api/links",
@@ -152,7 +160,7 @@
           "title": "Storage",
           "heading": "Storage and retention",
           "description": "Choose where watermarked files are stored: included Etchv storage or your own Amazon S3, Google Cloud Storage or Azure bucket, plus retention and deletion.",
-          "updated": "2026-12-10"
+          "updated": "2026-12-11"
         },
         {
           "slug": "storage/s3",
@@ -197,7 +205,7 @@
           "title": "Python",
           "heading": "Python SDK",
           "description": "Install etchv-sdk with pip, then watermark images, PDFs and documents and detect watermarks from Python. Fully typed, with retries and polling built in.",
-          "updated": "2026-12-10"
+          "updated": "2026-12-11"
         },
         {
           "slug": "sdks/node",
@@ -205,7 +213,7 @@
           "title": "Node.js",
           "heading": "Node.js SDK",
           "description": "Install @etchv-labs/sdk with npm, then watermark images, PDFs and documents and detect watermarks from Node.js. TypeScript types; no runtime dependencies.",
-          "updated": "2026-12-10"
+          "updated": "2026-12-11"
         },
         {
           "slug": "sdks/go",
@@ -213,7 +221,7 @@
           "title": "Go",
           "heading": "Go SDK",
           "description": "Add the Etchv Go SDK with go get, then watermark images, PDFs and documents and detect watermarks. One client, safe to share across goroutines.",
-          "updated": "2026-12-10"
+          "updated": "2026-12-11"
         },
         {
           "slug": "sdks/java",
@@ -221,7 +229,7 @@
           "title": "Java",
           "heading": "Java SDK",
           "description": "Add the com.etchv:etchv-sdk dependency, then watermark images, PDFs and documents and detect watermarks from Java 21 or later. Gson is the only dependency.",
-          "updated": "2026-12-10"
+          "updated": "2026-12-11"
         },
         {
           "slug": "sdks/csharp",
@@ -229,7 +237,7 @@
           "title": "C#",
           "heading": "C# SDK",
           "description": "Watermark images, PDFs and documents and detect watermarks from C# on .NET 10. One thread-safe EtchvClient covers assets, async jobs and webhooks.",
-          "updated": "2026-12-10"
+          "updated": "2026-12-11"
         },
         {
           "slug": "sdks/rust",
@@ -237,7 +245,7 @@
           "title": "Rust",
           "heading": "Rust SDK",
           "description": "Add the etchv crate with cargo, then watermark images, PDFs and documents and detect watermarks from Rust 1.88 or later. The client is blocking.",
-          "updated": "2026-12-10"
+          "updated": "2026-12-11"
         }
       ]
     },

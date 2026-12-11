@@ -5,9 +5,43 @@
 | Etchv · default | Up to 1 year while your subscription is active; 30 days on the trial |
 | Your S3, GCS or Azure destination | Your bucket’s lifecycle policy |
 
-Both appear in the asset library, and original uploads stay on Etchv wherever the output goes. [Files and records](/docs/api/assets#files-and-records) covers how long records last and what happens when a subscription ends.
+Both appear in the asset library, and original uploads stay on Etchv wherever the output goes, unless you [keep no original](#originals). [Files and records](/docs/api/assets#files-and-records) covers how long records last and what happens when a subscription ends.
 
 Connecting a bucket does not make it the default or move existing files. Choose it on each request, or use **Move to my storage** on an available Etchv-hosted result. Each result has one destination. You cannot move a result between your buckets or back to Etchv.
+
+## <span id="originals" />What Etchv keeps of your uploads
+
+| Request | Your upload | The result |
+| --- | --- | --- |
+| Embed | Kept as a source asset beside the result | [Kept as an asset](/docs/api/assets#files-and-records) |
+| Embed with `keep_original=false` | Deleted when the job ends | [Kept as an asset](/docs/api/assets#files-and-records) |
+| Embed with `keep_watermarked=false` | As `keep_original` says | At `result_url` for [24 hours](/docs/api/assets#files-and-records), then only its records |
+| Detection | Never stored by a synchronous request; a job deletes it when it ends | The detection result, 24 hours unless you [keep none](/docs/api/detect#send-a-request-again); a job’s result is always kept 24 hours |
+
+Send the form field `keep_original=false` with [`POST /watermarks/images`](/docs/api/embed),
+[`POST /watermarks/documents`](/docs/api/documents) or their `/async` forms, or the JSON field
+with a [batch](/docs/api/batches). Etchv still keeps the watermarked result and the record
+[detection](/docs/api/detect) matches, so detection works the same. `X-Source-Asset-ID` is
+left out and `source_asset_id` is `null`.
+
+If that deletion fails, the file is removed within 7 days, like other
+[processing copies](/docs/api/async). Job and billing records keep a fingerprint of each file, not the file.
+
+## <span id="watermarked-files" />Keep no watermarked file
+
+Send `keep_watermarked=false` to keep no library copy of the
+result. Download it from `result_url` before it [expires](/docs/api/assets#files-and-records). The
+asset record, with its watermark ID and `metadata`, stays, so detection still finds and names
+the file. It can’t be combined with a storage destination or a batch archive, and **Move to my
+storage** refuses it.
+
+Because that result is the only copy, one that expires before it was received returns its
+credits, except those from a plan period that ended meanwhile. A download from `result_url`
+or of the asset counts as received; to record it without downloading, call
+`POST /watermarks/jobs/{request_id}/received`, which is safe to repeat.
+
+Returned credits show as `credits_returned` on the job, its batch item and the `410` from
+`result_url`.
 
 ## Connect your provider
 

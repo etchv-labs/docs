@@ -34,6 +34,7 @@ If a key is exposed, revoke it and create a new one.
 | `storage:write` | Manage/verify connections, move results and retry delivery; owner/admin only |
 | `links:read` | Read [traceable links](/docs/api/links), their recipients and events, and see whose copy a detected file is |
 | `links:write` | Create, estimate and revoke traceable links |
+| `billing:read` | Read the [credit balance](/docs/api/balance); a key with any other scope can read it too |
 
 Each key belongs to one Organization. On every request, Etchv checks Organization
 membership, whether the key has expired or been revoked, and the key's permissions.

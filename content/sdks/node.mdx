@@ -57,7 +57,7 @@ Detection returns the watermark ID and a confidence score, not your JSON: see [r
 | `fetch` | Optional transport override |
 | Per-call `signal`, `timeout` | Cancellation and deadline override |
 | Media `filename`, `idempotencyKey` | File name and stable retry key |
-| Detection `keepResult` | `true` (API default): the API keeps the result 24 hours so a retry gets it back |
+| Detection `keepResult` | `true` (API default): the API keeps the result 24 hours so a retry gets it back. A PDF over 32 pages is detected as a job, whose result is kept even with `false` |
 
 </Details>
 

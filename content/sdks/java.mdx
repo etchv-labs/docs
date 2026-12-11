@@ -63,7 +63,7 @@ Detection returns the watermark ID and a confidence score, not your JSON: see [r
 
 `EtchvClient(key, baseUrl, Duration)` sets the timeout. The default is 120 seconds. Each call blocks until it finishes. If the thread is interrupted, the call throws `InterruptedException`.
 
-Use `new EtchvClient.Options(filename, idempotencyKey)` for media requests. For image and document detection, `withKeepResult(false)` asks the API not to keep the result; by default it keeps it 24 hours so a retry gets it back. Run the examples below inside the open client’s scope.
+Use `new EtchvClient.Options(filename, idempotencyKey)` for media requests. For image and document detection, `withKeepResult(false)` asks the API not to keep the result; by default it keeps it 24 hours so a retry gets it back. A PDF over 32 pages is detected as a job, whose result is kept anyway. Run the examples below inside the open client’s scope.
 
 </Details>
 

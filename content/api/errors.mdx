@@ -7,11 +7,11 @@ Use the HTTP status and the JSON `detail` field to handle a failure. Save the `X
 | Status | What to do |
 | --- | --- |
 | `401` · Authentication | Check the API key |
-| `402` · Billing | Check the plan, credit balance and pending reservations |
+| `402` · Billing | Check the plan, [credit balance](/docs/api/balance) and pending reservations |
 | `403` · Access | Check [scopes](/docs/authentication), membership and [GPU eligibility](/docs/api/gpu) |
 | `404` · Not found | Check the ID in the request (asset, job, webhook or destination) and the Organization |
 | `409` · Conflict | Check idempotency inputs or reload a stale asset version. A resent detection’s `code` says why: [send a request again](/docs/api/detect#send-a-request-again) |
-| `410` · Unavailable result | Check the asset library; the file may be expired or deleted |
+| `410` · Unavailable result | Check the asset library; the file may be expired or deleted. `credits_returned` means an [unreceived result’s](/docs/storage#watermarked-files) credits came back |
 | `413` · Too large | Reduce file size, dimensions or frame count |
 | `415` · Unsupported format | Convert to a supported format |
 | `422` · Invalid input or verification failure | Check encoding and JSON; try a different source if verification failed |

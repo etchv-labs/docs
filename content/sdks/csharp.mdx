@@ -49,7 +49,7 @@ Detection returns the watermark ID and a confidence score, not your JSON: see [r
 
 `new EtchvClient(key, baseUrl, timeout, httpClient)` sets the timeout and an optional `HttpClient`. The default timeout is 120 seconds. If you use your own HTTP handler, it must turn off redirects.
 
-Every operation takes a `CancellationToken`. Cancelling raises `OperationCanceledException`. Use `RequestOptions(Filename: ..., IdempotencyKey: ...)` for media requests; for image and document detection, `KeepResult = false` asks the API to keep no copy of the result. The examples below assume you already have a client.
+Every operation takes a `CancellationToken`. Cancelling raises `OperationCanceledException`. Use `RequestOptions(Filename: ..., IdempotencyKey: ...)` for media requests; for image and document detection, `KeepResult = false` asks the API to keep no copy of the result, except for a PDF over 32 pages, detected as a job. The examples below assume you already have a client.
 
 </Details>
 

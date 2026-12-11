@@ -47,6 +47,8 @@ curl --fail-with-body https://api.etchv.com/watermarks/batches \
 | `webhook_id` | Optional [webhook endpoint](/docs/api/webhooks) for the event sent when the batch ends |
 | `accelerator` | `cpu` or `gpu`, as for a single request. See [GPU processing](/docs/api/gpu) |
 | `storage_destination_id` | Deliver every result to [your bucket](/docs/storage). Cannot be combined with `archive` |
+| `keep_original` | `false` keeps no original of any file. Default `true`. [What Etchv keeps](/docs/storage#originals) |
+| `keep_watermarked` | `false` keeps each result only at its `result_url` for 24 hours. Default `true`. Not with `storage_destination_id` or `archive`. [Keep no watermarked file](/docs/storage#watermarked-files) |
 | `active_content` | `keep` (default) or `remove_auto_run`, as for a [single PDF](/docs/api/documents#scripts-and-actions). `remove_auto_run` needs every file to be a PDF, otherwise `422`. A file named `.pdf` that is not a PDF is rejected on its own when the batch starts, with `error_code` `invalid_input` |
 
 The whole request is checked first: one unsupported file type, missing `data`
@@ -116,7 +118,8 @@ number of files.
 
 The response lists every item. `counts` sums them as `pending`, `accepted`,
 `rejected`, `succeeded`, `failed` and `in_progress`; `credits` as `reserved`,
-`charged` and `refunded`.
+`charged` and `refunded`. A batch of [one document’s copies](/docs/api/documents#copies-for-several-recipients)
+also has `copies`, and each item a `recipient_id`.
 
 <Details title="Example response">
 
@@ -201,7 +204,8 @@ watermarked.
 There is no `cancelled` item status: a canceled file is `rejected` or `failed`
 with `error_code` `cancelled`. See [batch item errors](/docs/api/errors#batch-item-errors)
 for every code. To retry files, create a new batch with only those files and a
-new `Idempotency-Key`.
+new `Idempotency-Key`. A document’s failed copy can be
+[retried on its own](/docs/api/documents#retry-one-failed-copy).
 
 ## Download the results
 
