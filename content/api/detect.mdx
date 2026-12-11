@@ -42,21 +42,19 @@ you saved when you embedded the file.
 | `confidence` | How certain the read was, from 0 to 1, taken from the least certain unit |
 | `units` | For each frame or page: `index`, `watermarked`, `confidence` and `watermark_id`; indexes start at zero |
 | `copy` | With `links:read`, or signed in to the dashboard: present when the watermark is on a copy one of your [traceable links](/docs/api/links) made: `asset_id` (the copy), `link` (`id`, `name`), `recipient` (the email it was made for) and `opened_at` (when they first opened the link, or `null`) |
-| `asset` | With `assets:read`, or signed in to the dashboard: present when the watermark is on another of your watermarked assets: `asset_id`, `name`, `metadata` and `created_at`. `metadata.recipient_id` is the `recipient_id` the file was [embedded](/docs/api/embed#request) with, if any, unless you edited the metadata |
-| `watermarks` | Present when any unit carries a watermark: one entry per watermark ID found, with `watermark_id`, `units` (the indexes that carry it) and, as above, `copy` or `asset` |
-| `merged` | With `watermarks`: `true` when units carry different watermarks, such as a PDF made of pages from two recipients’ copies |
+| `asset` | With `assets:read`, or signed in to the dashboard: present when the watermark is on another of your watermarked assets: `asset_id`, `name`, `metadata` and `created_at` |
 
 ## Interpret the result
 
 - **Watermark matches:** `copy` names the recipient a traceable link made it for, and `asset` names the
   asset in your library. Otherwise, look up the watermark ID in your own records.
-- **Watermark in only some units, or different watermarks:** check `watermarks`, which names each watermark with its units. The top-level result is `watermarked: false` with a null `watermark_id`.
+- **Watermark in only some units, or different watermarks:** check `units`. The top-level result is `watermarked: false` with a null `watermark_id`.
 - **No watermark found:** the detection still completed and is billed. It does not tell you whether an image is AI-generated.
 
 High confidence does not guarantee the exact watermark is recovered after edits. A match
 identifies a copy, not who shared it.
 
-Detection does not return your original JSON, except a `recipient_id` in `asset.metadata`, and does not create an asset-library record or keep the file you check ([what Etchv keeps](/docs/storage#originals)). Only
+Detection does not return your original JSON or create an asset-library record. Only
 your Organization’s own copies and assets are ever named, and only to a key or app that
 may read them.
 
@@ -70,23 +68,6 @@ bits or fewer, Etchv returns that issued watermark ID. Otherwise it returns the 
 Test the edits your workflow produces.
 
 </Details>
-
-## Your first check is free
-
-Add `first_check=true` to `POST /watermarks/images/detect` or
-`POST /watermarks/documents/detect`. The first detection sent with it costs no credits,
-once per Organization and once per verified email address of the person asking (a key’s creator). Only a
-CPU check qualifies; with `accelerator=gpu` it is charged as usual. A long PDF checked as a job qualifies too.
-
-```sh
-curl --fail-with-body "https://api.etchv.com/watermarks/images/detect?first_check=true" \
-  -H "X-API-Key: $ETCHV_API_KEY" \
-  -F 'file=@photo.jpg' -D -
-```
-
-A check that fails leaves the free check for the next one; later checks are charged as
-usual. `X-Etchv-Credits-Charged` is `0` for the free one, and `first_check_free` in the
-[balance](/docs/api/balance) says whether it is still there.
 
 ## Send a request again
 

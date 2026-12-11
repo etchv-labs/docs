@@ -62,7 +62,7 @@ Detection returns the watermark ID and a confidence score, not your JSON: see [r
 
 The default timeout is 120 seconds. Every call takes a context, so you can cancel it.
 
-Set `Options.Filename` and `Options.IdempotencyKey` on each media request. For image and document detection, `Options.KeepResult` set to `etchv.Bool(false)` asks the API to keep no copy of the result; by default it keeps it 24 hours so a retry gets it back. A PDF over 32 pages is detected as a job, whose result is kept 24 hours even with `etchv.Bool(false)`.
+Set `Options.Filename` and `Options.IdempotencyKey` on each media request. For image and document detection, `Options.KeepResult` set to `etchv.Bool(false)` asks the API to keep no copy of the result; by default it keeps it 24 hours so a retry gets it back.
 
 </Details>
 

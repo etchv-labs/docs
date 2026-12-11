@@ -129,7 +129,7 @@ To get an event again, ask for a [webhook redelivery](/docs/api/webhooks#inspect
 
 - Up to five processing attempts, with a growing wait between them. Each attempt uses the original input and the same watermark.
 - If a worker crashes, another picks up the job once the first worker’s claim expires. Image jobs have a 30-minute deadline. PDF jobs add 6 seconds per page (12 per scanned page), up to 430 minutes. Jobs past their deadline are closed and refunded when workers recover.
-- Job results last **24 hours**. After that, a download returns `410`. The idempotency key stays on record. With `keep_watermarked=false`, a result never received returns its credits ([keep no watermarked file](/docs/storage#watermarked-files)).
+- Job results last **24 hours**. After that, a download returns `410`. The idempotency key stays on record.
 - Library files and records follow the [retention rules](/docs/api/assets#files-and-records). Detection adds nothing to the library.
 - Encrypted processing copies become due for deletion after **7 days**. Job and billing metadata stay for accounting and to block repeated jobs. The original embedding JSON is not kept.
 

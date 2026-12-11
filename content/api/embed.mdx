@@ -28,9 +28,7 @@ receipt without waiting. [Sync and async](/docs/api/async).
 | Form field | Value |
 | --- | --- |
 | `file` · required | Encoded image bytes. Maximum 50 MB and 40 MP across all frames/pages |
-| `data` · required | A non-empty JSON object, sent as a string. Use a reference to your own delivery record. A `recipient_id` string (up to 128 characters) is also kept in the watermarked asset’s `metadata`; make it an ID from your records, never a name or email address |
-| `keep_original` | `false` keeps no original in the asset library. Default `true`. [What Etchv keeps](/docs/storage#originals) |
-| `keep_watermarked` | `false` keeps the result only at `result_url` for 24 hours; its record stays for detection. Default `true`. [Keep no watermarked file](/docs/storage#watermarked-files) |
+| `data` · required | A non-empty JSON object, sent as a string. Use a reference to your own delivery record |
 
 Let your HTTP client set the multipart boundary.
 
@@ -38,7 +36,7 @@ Let your HTTP client set the multipart boundary.
 
 | Option | Use it for |
 | --- | --- |
-| `Idempotency-Key` header | Safe retries with an [idempotency key](/docs/api/async#retry-safely). After a timeout, resend the same key and input, including `keep_original` and `keep_watermarked`: accepted work keeps running, and a retry adds no charge |
+| `Idempotency-Key` header | Safe retries with an [idempotency key](/docs/api/async#retry-safely). After a timeout, resend the same key and input: accepted work keeps running, and a retry adds no charge |
 | `accelerator` query | `cpu` by default; `gpu` on Business/Enterprise costs 3× credits when GPU runs. [GPU guide](/docs/api/gpu) |
 | `storage_destination_id` query | Send the result to a verified customer bucket. Omit for included Etchv storage |
 | `storage_key` query | Optional URL-encoded filename under that destination’s prefix. [Storage guide](/docs/storage) |
@@ -55,8 +53,7 @@ the [SDKs](/docs/sdks/node) wait for pending jobs for you.
 | Header | Keep it for |
 | --- | --- |
 | `X-Watermark-ID` | Looking up your record. A 64-character SHA-256 digest of your data |
-| `X-Asset-ID`, `X-Source-Asset-ID` | Finding the output and original in the [asset library](/docs/api/assets). No `X-Source-Asset-ID` with `keep_original=false` |
-| `X-Etchv-Credits-Charged`, `X-Etchv-Credits-Remaining` | What the request cost and what is left. [Credit balance](/docs/api/balance#credits-on-each-response) |
+| `X-Asset-ID`, `X-Source-Asset-ID` | Finding the output and original in the [asset library](/docs/api/assets) |
 | `X-Request-ID` | Recovery and support |
 | `Content-Type`, `Content-Disposition` | Native MIME type and suggested filename |
 | `X-Etchv-Accelerator` | Whether CPU or GPU ran |

@@ -48,16 +48,15 @@ an Organization: members share its allowance, and only the owner can change bill
 | --- | --- |
 | Image embed | 1 per file, including its frames, pages and layers |
 | PDF embed | 1 per page; an eight-page PDF costs 8 |
-| [Document copies](/docs/api/documents#copies-for-several-recipients) | The document’s pages or units once, plus 1 per extra recipient copy |
-| Detect, any image or document | 1 per file, even when no watermark is found. The [first check](/docs/api/detect#your-first-check-is-free) can be free |
-| Asset management, saved downloads, job retries, document quotes, balance | No additional credits |
+| Detect, any image or document | 1 per file, even when no watermark is found |
+| Asset management, saved downloads, job retries | No additional credits |
 | `accelerator=gpu` on Business and Enterprise | 3× normal credits when the GPU runs; the normal amount if it falls back to the CPU. [GPU processing](/docs/api/gpu) |
 
 Embedding and detection are charged separately. If an operation fails, its reserved
 credits are refunded; an accepted job keeps them until it finishes.
 
-With zero available credits, new processing returns `402`; [read your balance](/docs/api/balance)
-to warn before that. Etchv never charges automatically for going over.
+With zero available credits, new processing returns `402`. Etchv never charges
+automatically for going over.
 
 ## API rate limits
 

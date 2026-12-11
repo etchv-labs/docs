@@ -23,8 +23,7 @@ curl --fail-with-body https://api.etchv.com/watermarks/documents \
 A `200` response returns the watermarked file. A `202` response returns a job receipt
 instead, so check the status before you save the body as a document. Save the watermark ID
 from the `X-Watermark-ID` header with your record.
-[Response headers and request options](/docs/api/embed#request-options). `keep_original` and
-`keep_watermarked` work as for an image ([what Etchv keeps](/docs/storage#originals)).
+[Response headers and request options](/docs/api/embed#request-options).
 
 <Figure src="/images/docs/pdf-original-watermarked-difference.webp" alt="A PDF page before and after watermarking looks the same; the difference, brightened 36 times, is faint speckle on black." width={720} height={181} caption="The page is not flattened and its text is unchanged. The third panel shows every changed pixel, brightened 36 times." />
 
@@ -129,94 +128,14 @@ The same endpoint watermarks Word and PowerPoint files, and they stay editable.
 A DOCX or PPTX has its own limits and costs one credit per watermark unit.
 [Word and PowerPoint watermarking](/docs/api/docx-pptx).
 
-## Quote a document
-
-<Endpoint method="POST" path="/watermarks/documents/quote" />
-
-Send the same `file` or `upload_id` and, optionally, `recipients` (1 to 10, default 1).
-A quote is free, counts only toward your [rate limit](/docs/api/errors#rate-limits), and leaves an upload usable.
-
-```sh
-curl --fail-with-body https://api.etchv.com/watermarks/documents/quote \
-  -H "X-API-Key: $ETCHV_API_KEY" \
-  -F 'file=@contract.pdf' -F 'recipients=10'
-```
-
-```json
-{"format": "PDF", "size_bytes": 482113, "units": 20, "pages": 20, "encrypted": false, "signed": false,
- "signatures_would_break": false, "javascript": false, "recipients": 10, "credits": 29, "credits_available": 640}
-```
-
-| Field | Meaning |
-| --- | --- |
-| `format`, `size_bytes` | `PDF`, `DOCX` or `PPTX`, and the file’s size |
-| `units` | What one copy costs: a PDF’s pages, or a DOCX or PPTX’s [watermark units](/docs/api/docx-pptx) |
-| `pages`, `encrypted`, `signed`, `signatures_would_break`, `javascript` | PDF only, otherwise `null`. `encrypted` means an owner (permissions) password, which is kept. `signatures_would_break` is `true` for a signed PDF that must be written again |
-| `recipients`, `credits` | The copies quoted and their exact credits: `units` once, plus 1 per extra copy |
-| `credits_available` | What your Organization can spend now |
-
-Etchv reads the document as watermarking would, so a file watermarking would refuse is
-refused with the same status and `detail`.
-
-## Copies for several recipients
-
-<Endpoint method="POST" path="/watermarks/documents/copies" />
-
-Send a document once and get a differently watermarked copy for each of 1 to 10
-recipients. The `202` response is a [batch](/docs/api/batches#poll-for-progress) to poll.
-
-```sh
-curl --fail-with-body https://api.etchv.com/watermarks/documents/copies \
-  -H "X-API-Key: $ETCHV_API_KEY" \
-  -H "Idempotency-Key: contract-7-copies" \
-  -F 'file=@contract.pdf' \
-  --form-string 'recipients=["5b0e7c2a","c41d09e3"]' \
-  --form-string 'data={"document":"contract-7"}'
-```
-
-| Field | Meaning |
-| --- | --- |
-| `file` or `upload_id` | The document, as for one document |
-| `recipients` | JSON array of 1 to 10 different identifiers from your records, up to 128 printable ASCII characters each; never names or email addresses |
-| `data` | Optional JSON object. Each copy’s watermark data is this plus its `recipient_id`, which [detection](/docs/api/detect#response) returns in `asset.metadata` |
-| `keep_original`, `keep_watermarked`, `active_content`, `webhook_id` | As for one document; the webhook gets one `watermark.batch.*` event when every copy has ended |
-| `Idempotency-Key` header | Required. The same key returns the same batch (`200`) at no charge |
-
-The first copy costs the document’s pages or units, and each other copy 1 credit: a 20-page
-PDF for 10 recipients costs 29. Every copy’s credits must be available before any starts.
-A failed copy is refunded.
-
-The batch has `copies` (`units`, `recipients`, `credits`) and a `recipient_id` on each item.
-Each item’s `result_url` is that recipient’s copy, kept 24 hours.
-
-### Retry one failed copy
-
-<Endpoint method="POST" path="/watermarks/batches/{batch_id}/items/{index}/retry" />
-
-Runs a failed copy again with the same file, recipient and watermark, for what the copy
-cost, refunded if it fails again. Send an `Idempotency-Key`; a resend returns the same retry
-(`200`). The `202` response is the batch, `processing` again, with the item `queued`.
-
 ## Billing and results
 
 | Operation | Cost and result |
 | --- | --- |
 | Embed | One CPU credit per PDF page, so an eight-page PDF costs 8. If the request fails, the reserved credits are refunded |
-| Copies | The document’s pages or units once, plus 1 credit per extra copy. A [quote](#quote-a-document) is free |
-| Detect | One CPU credit per file, whatever its page count. A PDF over 32 pages is checked as a job, whose status has `progress` (`done` and `total` pages). A detection answered in the request can be [sent again](/docs/api/detect#send-a-request-again) with its `Idempotency-Key` at no extra charge |
-| Detection result | `units` reports each PDF page. The top-level watermark ID is present only when Etchv finds the same watermark on every page; otherwise `watermarks` lists each one with its pages, and `merged` is `true` when they come from different copies |
+| Detect | One CPU credit per file, whatever its page count. A detection answered in the request can be [sent again](/docs/api/detect#send-a-request-again) with its `Idempotency-Key` at no extra charge |
+| Detection result | `units` reports each PDF page. The top-level watermark ID is present only when Etchv finds the same watermark on every page |
 | Retrieve | [Job results](/docs/api/async) last 24 hours. A retry with the same [idempotency key](/docs/api/async#retry-safely) returns the saved file without another charge |
-
-## Copy errors
-
-| Status | `detail.code` | Meaning |
-| --- | --- | --- |
-| `402` | `insufficient_credits` | Copies or a retry: `credits` is what they need |
-| `409` | — | Copies: the `Idempotency-Key` was used with other recipients, data or options |
-| `409` | `item_not_failed` | Retry: the copy did not fail, or another retry runs it |
-| `409` | `batch_cancelled` | Retry: the batch was canceled |
-| `410` | `source_unavailable` | Retry: a failed copy’s file is kept for a week; make the copies again |
-| `422` | `not_a_copy` | Retry: the batch is not one document’s copies |
 
 ## <span id="sdks" /><span id="asset-library" /><span id="choose-where-results-are-stored" />Next steps
 

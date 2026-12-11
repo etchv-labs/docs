@@ -54,11 +54,7 @@ Detection returns the watermark ID and a confidence score, not your JSON: see [r
 
 <Details title="Client configuration">
 
-`Client::with_options(key, base_url, Duration)` sets the base URL and the timeout. The default timeout is 120 seconds. Use `Options::new().filename(...).idempotency_key(...)` on each media request.
-
-On detection, `.keep_result(false)` asks the API to keep no copy of the result (it keeps it 24 hours by default, so a retry gets it back). A PDF over 32 pages is detected as a job, whose result is kept anyway.
-
-The examples below assume you already have a client.
+`Client::with_options(key, base_url, Duration)` sets the base URL and the timeout. The default timeout is 120 seconds. Use `Options::new().filename(...).idempotency_key(...)` on each media request. On detection, `.keep_result(false)` asks the API to keep no copy of the result (it keeps it 24 hours by default, so a retry gets it back). The examples below assume you already have a client.
 
 </Details>
 
