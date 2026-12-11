@@ -72,3 +72,10 @@ The key must use `https://oauth2.googleapis.com/token`. Etchv encrypts credentia
 <Details title="Rotate credentials or change authentication mode">
 Replace `credentials` with `PATCH /storage/destinations/{id}`, then verify before revoking the old key. Keyless destinations do not accept credential uploads. You can't change the authentication mode or provider details later. To change them, create a new destination.
 </Details>
+
+## Next steps
+
+<Cards>
+  <Card href="/docs/storage#select-storage-on-a-request" title="Select storage on a request">Send a result to this destination with one query parameter.</Card>
+  <Card href="/docs/storage#track-and-download-a-delivery" title="Track a delivery">Read a delivery's status and download the stored file.</Card>
+</Cards>

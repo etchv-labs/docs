@@ -1,5 +1,5 @@
-Sync and async requests watermark files the same way. They use the same checks
-and cost the same credits. The only difference is how your app gets the result.
+Sync and async requests run the same checks and cost the same credits. The only
+difference is how your app gets the result.
 
 ## Choose an endpoint
 
@@ -8,10 +8,14 @@ and cost the same credits. The only difference is how your app gets the result.
 | **Sync** · standard endpoint | Waits for the result. Returns `202` if watermarking takes longer than 20 seconds |
 | **Async** · append `/async` | Returns a `202` receipt once the upload is checked and safely stored. Poll for the result or use a webhook |
 
-Sync detection of images and PDFs always returns JSON directly. It never turns
-into a pending job. Upload, checking and download time add to processing time.
-An async request still waits until the upload is checked and stored. For files
-over 40 MB, upload once and send the ID instead: see [Large files](/docs/api/uploads).
+<Figure src="/images/docs/sync-async-flow.svg" alt="A sync request returns 200 with the file, or 202 after 20 seconds; an async request returns 202. Both poll, then download." width={720} height={220} caption="Either mode can end in a job receipt. Poll its `status_url`, or wait for a webhook, then download from `result_url`." />
+
+- Sync detection of images and PDFs always returns JSON directly. It never turns into a pending job.
+- An async request still waits until the upload is checked and stored.
+- Upload, checking and download time add to processing time.
+- For files over 40 MB, upload once and send the ID instead: see [Large files](/docs/api/uploads).
+
+To try either mode without code, open **Advanced options** on the dashboard's watermark or detect page and select a **Request mode**.
 
 <Details title="All four endpoint pairs">
 
@@ -24,7 +28,6 @@ over 40 MB, upload once and send the ID instead: see [Large files](/docs/api/upl
 
 Add `/async` to the end of any endpoint above. There is no `/sync` suffix.
 Use a key with `watermarks:embed` or `watermarks:detect` to match the operation.
-Fields, format limits and credit prices are the same in both modes.
 
 </Details>
 
@@ -42,8 +45,6 @@ curl --fail-with-body https://api.etchv.com/watermarks/documents \
 - **`200`:** save the file with its `Content-Disposition` filename. Keep the watermark ID from `X-Watermark-ID`.
 - **`202`:** read the JSON receipt and fetch `result_url` later. Do not save this body as a media file.
 - **Error:** the job can be refused for invalid input, a webhook or storage destination that is unknown, disabled or unverified, or too few credits.
-
-SDK embed methods wait for pending jobs for you.
 
 ## Watermark a file asynchronously
 
@@ -109,7 +110,7 @@ Only the endpoint you select gets this job’s final event. Webhooks are optiona
 An idempotency key is a value you choose and send in the `Idempotency-Key` header.
 If a request is sent twice with the same key and the same inputs, Etchv runs it
 only once. The retry gets the first job back instead of a second job and a second
-charge. The same key with different inputs returns `409`.
+charge.
 
 | Situation | Action |
 | --- | --- |
@@ -119,48 +120,36 @@ charge. The same key with different inputs returns `409`.
 | Final failure | A retry with the same key returns the same failure. Use a new key to try again on purpose |
 
 Save your key before you upload. It must be 8–128 letters, digits, hyphens or underscores.
-An accepted job keeps running if you disconnect. Retries and result downloads do
-not add a charge or send another webhook event. To get an event again, ask for a webhook redelivery.
+An accepted job keeps running if you disconnect.
+
+Retries and result downloads do not add a charge or send another webhook event.
+To get an event again, ask for a [webhook redelivery](/docs/api/webhooks#inspect-and-redeliver).
 
 <Details title="Processing guarantees and retention">
 
 - Up to five processing attempts, with a growing wait between them. Each attempt uses the original input and the same watermark.
 - If a worker crashes, another picks up the job once the first worker’s claim expires. Image jobs have a 30-minute deadline. PDF jobs add 6 seconds per page (12 per scanned page), up to 430 minutes. Jobs past their deadline are closed and refunded when workers recover.
-- The checked output, asset records and credit charge are saved together, or not at all. A failure refunds the credits held for the job.
 - Job results last **24 hours**. After that, a download returns `410`. The idempotency key stays on record.
-- Etchv keeps library files for up to **1 year** while your subscription is active (30 days on the trial). If you choose your own bucket, your bucket controls how long output is kept. Records stay until deleted. Detection adds nothing to the library.
+- Library files and records follow the [retention rules](/docs/api/assets#files-and-records). Detection adds nothing to the library.
 - Encrypted processing copies become due for deletion after **7 days**. Job and billing metadata stay for accounting and to block repeated jobs. The original embedding JSON is not kept.
 
 </Details>
 
-## Many files at once
+## Next steps
 
-To watermark up to 100 files, each with its own `data`, send one
-[batch](/docs/api/batches) instead of a loop of async requests. Batch files wait
-their turn within your plan's concurrency instead of returning `429`. You poll
-one status URL, and one webhook event arrives when the batch ends. Each file
-costs the same credits as a single request.
+<span id="many-files-at-once" /><span id="try-either-mode-in-the-dashboard" /><span id="sdks" /><span id="choose-where-results-are-stored" />
 
-## Try either mode in the dashboard
-
-In **Watermark media** or **Detect watermark**, select **Request mode**.
-Sync waits for pending jobs for you. Async shows a receipt. Use **Check result**
-later or select a webhook. The copyable code examples match the mode you choose.
-
-## SDKs
-
-Regular methods wait for the result. Submit methods return a receipt right away and do not poll.
-
-| SDK | Submit embed / detection |
-| --- | --- |
-| [Node.js](/docs/sdks/node), [Java](/docs/sdks/java) | `submitEmbed` / `submitDetection` |
-| [Python](/docs/sdks/python), [Rust](/docs/sdks/rust) | `submit_embed` / `submit_detection` |
-| [Go](/docs/sdks/go) | `SubmitEmbed` / `SubmitDetection` |
-| [C#](/docs/sdks/csharp) | `SubmitEmbedAsync` / `SubmitDetectionAsync` |
-
-In C#, `Async` in a method name means the call does not block your thread. **Submit** is what starts a background job on the server.
-
-## Choose where results are stored
-
-Embedding accepts the `storage_destination_id` query and an optional `storage_key` query.
-Delivery retries reuse the already checked file and do not add a charge. [Storage options](/docs/storage).
+<Cards>
+  <Card href="/docs/api/batches" title="Batches">
+    Up to 100 files, each with its own `data`. Files wait their turn instead of returning `429`.
+  </Card>
+  <Card href="/docs/api/webhooks" title="Webhooks">
+    Create an endpoint and verify each signed event.
+  </Card>
+  <Card href="/docs/sdks" title="SDKs">
+    Regular methods wait for the result. Submit methods return a receipt.
+  </Card>
+  <Card href="/docs/storage" title="Storage">
+    Pass `storage_destination_id` to deliver results to your own bucket.
+  </Card>
+</Cards>

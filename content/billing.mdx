@@ -7,17 +7,17 @@
 </Facts>
 
 [Sign up](/signup) and use any supported format in your personal workspace.
-The trial starts when you sign up. It never renews and never charges you
-automatically. When the time or credits run out, processing pauses. Your account
+The trial starts when you sign up, never renews and never charges you
+automatically. When the time or credits run out, processing pauses; your account
 and records stay.
 
 <Details title="Upgrading during a trial">
 
 Upgrade in [Billing](/dashboard/billing). Paid credits arrive in the same workspace
 once your payment is confirmed. Etchv spends unused trial credits first, until they
-would have expired. Extra workspaces do not get another trial.
+would have expired. Extra workspaces get no trial.
 
-Trial files are kept for 30 days. If you upgrade before a file expires, Etchv keeps
+Trial files are kept for 30 days. Upgrade before a file expires and Etchv keeps
 it for a year from the day it was created.
 
 </Details>
@@ -36,15 +36,13 @@ it for a year from the day it was created.
 
 </ResponsiveTable>
 
-Prices are in USD before tax. Annual billing saves 20%. Credits arrive each month.
-Each month's credits expire when that monthly allocation ends, including on Annual plans.
+Prices are USD before tax. Annual billing saves 20%. Credits arrive each month
+and expire when that monthly allocation ends, including on Annual plans.
 
-Every plan includes images, PDFs, Word and PowerPoint.
+Every plan includes images, PDFs, Word and PowerPoint. Plans and credits belong to
+an Organization: members share its allowance, and only the owner can change billing.
 
-Plans and credits belong to an Organization. Members share its allowance. Only the
-owner can change billing.
-
-## What uses credits
+## <span id="gpu-processing" />What uses credits
 
 | Operation | CPU credits |
 | --- | --- |
@@ -53,18 +51,13 @@ owner can change billing.
 | Detect, any image or document | 1 per file, even when no watermark is found |
 | [Visible watermark](/docs/api/visible) alone | No credits; with an embed, the embed's cost only |
 | Asset management, saved downloads, job retries | No additional credits |
+| `accelerator=gpu` on Business and Enterprise | 3× normal credits when the GPU runs; the normal amount if it falls back to the CPU. [GPU processing](/docs/api/gpu) |
 
 Embedding and detection are charged separately. If an operation fails, its reserved
-credits are refunded. With zero available credits, new processing returns `402`.
-Etchv never charges automatically for going over. A job that was accepted keeps
-its reserved credits until it finishes.
+credits are refunded; an accepted job keeps them until it finishes.
 
-## GPU processing
-
-Business and Enterprise can request `accelerator=gpu`. It costs **3× normal
-credits** when the GPU runs. If the work falls back to the CPU, it costs the
-normal amount.
-[GPU availability and options](/docs/api/gpu).
+With zero available credits, new processing returns `402`. Etchv never charges
+automatically for going over.
 
 ## API rate limits
 
@@ -72,8 +65,7 @@ normal amount.
 
 | Plan | Concurrent operations | Requests / minute |
 | --- | --- | --- |
-| Trial | 1 | 20 |
-| Launch | 1 | 20 |
+| Trial and Launch | 1 | 20 |
 | Growth | 2 | 100 |
 | Scale | 5 | 300 |
 | Business | 16 | 1,000 |
@@ -82,9 +74,7 @@ normal amount.
 </ResponsiveTable>
 
 All keys and dashboard use in an Organization share these limits. A request over
-the limit returns `429` with a `Retry-After` time to wait. Wait, or upgrade for
-more capacity.
-[What counts toward each limit](/docs/api/errors#rate-limits).
+the limit returns `429`: [what counts and how to wait](/docs/api/errors#rate-limits).
 
 ## Change or cancel a subscription
 
@@ -94,27 +84,40 @@ more capacity.
 | Cancel renewal | Access continues through the paid period. Files in Etchv storage stay for 30 days after it ends |
 | Remove a scheduled change | Select the current plan and frequency |
 | Update payment details | Open **Manage billing** |
-| View or download invoices | The workspace owner sees them under **Invoices** on the Billing page; each opens its Stripe PDF |
+| View or download invoices | The workspace owner sees them under **Invoices** on the Billing page; each opens its PDF |
 
 Use [Dashboard → Billing](/dashboard/billing). If you canceled renewal, resume it
-before you schedule a plan change. Overdue payments may pause processing.
+before scheduling a plan change. Overdue payments may pause processing.
 [Contact us](/contact) for Enterprise terms, evaluations or additional capacity.
 
 ## Enterprise invoices
 
 Enterprise contracts are invoiced by Etchv on agreed payment terms. Each
 invoice carries your company's legal name, address, tax ID and PO number, and
-is emailed to your billing contact. Pay it from the invoice by bank transfer,
+is emailed to your billing contact. Pay from the invoice by bank transfer,
 ACH direct debit or card.
 
-Each period's credits arrive when its invoice is issued. If an invoice is not paid
-by its due date, processing pauses until it is paid. The workspace owner sees every
-invoice on the Billing page. [Contact us](/contact) to set up or change a contract.
+Each period's credits arrive when its invoice is issued. An invoice not paid by
+its due date pauses processing until it is paid.
 
 ## Monthly usage statements
 
 [Dashboard → Usage](/dashboard/history) summarizes each calendar month (UTC) by
-operation, media format and hardware, with the credits used. Choose a month to
-see it. Select **Download CSV** to get one row per operation. Owners and admins see
-the whole workspace; members see their own requests. Statements cover the
-current month so far and the eleven before it.
+operation, media format and hardware, with the credits used. Choose a month, then
+select **Download CSV** for one row per operation.
+
+<Figure src="/images/docs/dashboard-monthly-statement.webp" alt="A monthly statement in the dashboard: operations, successes, failures and credits used for each operation and media type." width={720} height={639} caption="The statement lists each month's requests by operation, media type and hardware, and downloads as CSV." />
+
+Owners and admins see the whole workspace; members see their own requests.
+Statements cover the current month so far and the eleven before it.
+
+## Next steps
+
+<Cards>
+  <Card href="/docs/api/errors#rate-limits" title="Rate limits">
+    Headers, polling and retries.
+  </Card>
+  <Card href="/docs/api/gpu" title="GPU processing">
+    Availability and fallback.
+  </Card>
+</Cards>

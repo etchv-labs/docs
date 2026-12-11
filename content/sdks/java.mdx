@@ -43,37 +43,120 @@ class Example {
 
 `getApiKeyInfo` checks your API key and uses no credits. Save the output bytes as they are. Do not re-encode the file.
 
-## Images and documents
+## <span id="images-and-documents" />Methods
 
-| Media | Embed / detect methods |
-| --- | --- |
-| [Images](/docs/api/embed) | `embedImage` / `detectImage` |
-| [PDFs](/docs/api/documents) | `embedDocument` / `detectDocument` |
+| Task | Methods | Reference |
+| --- | --- | --- |
+| Images | `embedImage` / `detectImage` | [Images](/docs/api/embed) · [Detect](/docs/api/detect) |
+| Documents | `embedDocument` / `detectDocument` | [PDFs](/docs/api/documents) · [Word and PowerPoint](/docs/api/docx-pptx) |
+| Async jobs | `submitEmbed` / `submitDetection`, `getJob` | [Sync and async](/docs/api/async) |
+| Large-file upload | `uploadFile` | [Large files](/docs/api/uploads) |
+| Batches | `submitBatch`, `submitBatchZip`, `waitForBatch`, `batchResults`, `downloadBatchArchive` | [Batches](/docs/api/batches#sdks) |
+| Delete one asset | `deleteAsset` | [Asset library](/docs/api/assets#delete-assets) |
+| Storage | `createStorageDestination`, `verifyStorageDestination`, `updateStorageDestination`, `deleteStorageDestination`, `createStorageDelivery` | [Storage](/docs/storage#api-management) |
 
-For every media type, `result.bytes()` holds the watermarked file in its original format. Embedding also returns `watermarkId()`, `requestId()`, `contentType()`, `filename()`, `assetId()`, `sourceAssetId()` and `storageDeliveryId()`.
+`result.bytes()` holds the watermarked file in its original format. Embedding also returns `watermarkId()`, `requestId()`, `contentType()`, `filename()`, `assetId()`, `sourceAssetId()` and `storageDeliveryId()`.
 
-Detection returns the watermark it found, a confidence score, and results for each frame or page. It does not return the JSON you sent when you embedded the file. [Result fields](/docs/api/detect#response) · [Credits](/docs/billing#what-uses-credits).
+Detection returns the watermark ID and a confidence score, not your JSON: see [result fields](/docs/api/detect#response).
 
 <Details title="Client configuration">
 
-`EtchvClient(key, baseUrl, Duration)` sets the timeout. The default is 120 seconds. Each call blocks until it finishes. If the thread is interrupted, the call throws `InterruptedException`. Use `new EtchvClient.Options(filename, idempotencyKey)` for media requests. For image and document detection, `withKeepResult(false)` asks the API not to keep the result; by default it keeps it 24 hours so a retry gets it back. Run the examples below inside the open client’s scope.
+`EtchvClient(key, baseUrl, Duration)` sets the timeout. The default is 120 seconds. Each call blocks until it finishes. If the thread is interrupted, the call throws `InterruptedException`.
+
+Use `new EtchvClient.Options(filename, idempotencyKey)` for media requests. For image and document detection, `withKeepResult(false)` asks the API not to keep the result; by default it keeps it 24 hours so a retry gets it back. Run the examples below inside the open client’s scope.
 
 </Details>
 
+## Asset library
+
+These calls use no credits. [Scopes, fields and retention](/docs/api/assets).
+
+```java
+var page = client.listAssets(Map.of("kind", "watermarked", "limit", "25"));
+for (var item : page.items()) {
+    var asset = client.getAsset(item.id());
+    var updated = client.updateAsset(asset.id(), asset.version(),
+        Map.of("metadata", Map.of("campaign", "spring")));
+    if (updated.fileAvailable()) {
+        byte[] bytes = client.downloadAsset(updated.id());
+    }
+}
+// Use nextCursor() with the same filters to continue listing.
+```
+
+An edit replaces the metadata and must send the asset's current version; a `409` means the asset changed since you read it. `deleteAssets` deletes 1–50 at once, all or none.
+
+## Traceable links
+
+Each copy costs one embed of the file. [Scopes and fields](/docs/api/links).
+
+```java
+var link = client.createLink(
+    result.sourceAssetId(), // the original of a file you watermarked
+    "Board pack, October",
+    EtchvClient.LinkOptions.recipients(List.of("alex@example.com", "sam@example.com"))
+        .withDownloadLimit(3));
+System.out.println(link.url()); // send this to your recipients
+
+for (var recipient : client.getLink(link.id()).recipients()) {
+    System.out.println(recipient.email() + " " + recipient.openedAt() + " " + recipient.copy().status());
+}
+
+client.revokeLink(link.id());
+```
+
+`estimateLink` takes the same arguments and reports the credits without creating the link. `listLinks` and `listLinkEvents` page with `before` set to the previous page's `nextCursor()`.
+
+`deleteLink` and `removeLinkRecipient` (by a recipient's `id()`) can't be undone: see [what each deletes](/docs/api/links#delete-a-link).
+
+## Async jobs and webhooks
+
+Submit methods return a JSON receipt without waiting. Set the media type to `images` or `documents`. Check an embedding job with `getJob(requestId, false)` and a detection job with `getJob(requestId, true)`.
+
+```java
+var job = client.submitEmbed("documents", pdfBytes, Map.of("delivery", "delivery_001"),
+    new EtchvClient.Options("document.pdf", "delivery_001"), webhookId);
+String requestId = job.get("request_id").getAsString();
+var status = client.getJob(requestId, false);   // queued, running, retrying, succeeded, failed
+var result = client.getEmbedResult(requestId);  // waits while the job is pending
+```
+
+The webhook is optional. Pass `null` to skip it. Save the receipt. [Job handling](/docs/api/async).
+
+Manage endpoints with `createWebhook`, `listWebhooks`, `updateWebhook`, `deleteWebhook`, `listWebhookDeliveries`, `redeliverWebhook`. Verify each delivery before you parse it:
+
+```java
+boolean valid = EtchvClient.verifyWebhookSignature(rawBody,
+    request.getHeader("X-Etchv-Timestamp"), request.getHeader("X-Etchv-Signature"), signingSecret);
+if (!valid) throw new SecurityException("Invalid webhook signature");
+// Then check the body id equals X-Etchv-Event-ID, deduplicate, enqueue work, and return 2xx.
+```
+
+`verifyWebhookSignature` checks the signature and timestamp over the raw request bytes. Your handler must also check that the event ID in the body matches `X-Etchv-Event-ID`. [Verification rules](/docs/api/webhooks#verify-every-delivery).
+
+## Choose where results are stored
+
+[Connect your bucket](/docs/storage), then pass its destination ID and, optionally, an object key (the file's path in the bucket).
+
+```java
+var job = client.submitEmbed("documents", pdfBytes,
+    Map.of("recipient", "customer-123"),
+    new EtchvClient.Options("report.pdf", "report-export-001", destinationId,
+        "reports/watermarked.pdf"), null);
+// After the watermark job reports succeeded:
+var delivery = client.getStorageDelivery(job.get("storage_delivery_id").getAsString());
+```
+
+After the job succeeds, check the delivery with the `storage:read` scope; checking before then returns `404`. When the status is `stored`, download the file with `downloadStorageDelivery`. `retryStorageDelivery` retries a failed or cancelled delivery at no cost. See [delivery recovery](/docs/storage#retry-retention-and-deletion).
+
+## <span id="gpu-processing" /><span id="pdf-scripts-and-actions" />Request options
+
+- **GPU:** pass `options.withAccelerator(EtchvClient.Accelerator.GPU)`; `result.accelerator()` shows which accelerator ran. See [GPU processing](/docs/api/gpu).
+- **PDF scripts and actions:** pass `options.withActiveContent(EtchvClient.ActiveContent.REMOVE_AUTO_RUN)` on `embedDocument` or `submitEmbed("documents", …)`, or `BatchOptions.withActiveContent` to remove what a PDF viewer runs by itself. See [scripts and actions](/docs/api/documents#scripts-and-actions).
+
 ## Retries and recovery
 
-Embedding retries and checks job status for you. Detection, downloads and batch archives retry a dropped connection. Detection resends with the same idempotency key, and the API returns the first result at no extra charge.
-
-It keeps that result for 24 hours; pass `withKeepResult(false)` to keep nothing, and a retry then runs detection again at no charge, uploading a large file again first. The detection requests stay within one client timeout counted from the first send; the new upload is bounded like any upload.
-
-Before you upload, save an [idempotency key](/docs/api/async#retry-safely) (a value you choose so a retry isn't run twice). With it, you can recover the request even after your program restarts.
-
-| Situation | Action |
-| --- | --- |
-| Client timeout | The accepted job keeps running. Resume it, or resend the same inputs with the same key |
-| Resume a job | `getEmbedResult(requestId)` / `getDetectionResult(requestId)` |
-| Changed inputs | Use a new key. Reusing a key with different inputs returns `409` |
-| Collect a saved result | Within 24 hours. See [retention](/docs/api/assets#files-and-records) |
+The shared [retry and recovery rules](/docs/sdks#retries-and-recovery) apply. After a client timeout, resume the job with `getEmbedResult(requestId)` / `getDetectionResult(requestId)`.
 
 <Details title="Error types and handling">
 
@@ -94,119 +177,13 @@ See [HTTP errors](/docs/api/errors) and [retry behavior](/docs/api/async#retry-s
 
 </Details>
 
-## Asset library
+## Next steps
 
-These calls use no credits. Downloads need the `assets:read` scope, and edits need `assets:write`. Deleting needs `assets:delete` and the owner or admin role.
-
-<Details title="List, edit and download assets">
-
-```java
-var page = client.listAssets(Map.of("kind", "watermarked", "limit", "25"));
-for (var item : page.items()) {
-    var asset = client.getAsset(item.id());
-    var updated = client.updateAsset(asset.id(), asset.version(),
-        Map.of("metadata", Map.of("campaign", "spring")));
-    if (updated.fileAvailable()) {
-        byte[] bytes = client.downloadAsset(updated.id());
-    }
-}
-// Use nextCursor() with the same filters to continue listing.
-```
-
-An edit replaces the metadata and must send the asset's current version. A `409` conflict means the asset changed since you read it, so fetch it again and redo your edit. `deleteAsset` deletes one asset. `deleteAssets` deletes 1–50 assets as one action: either all are deleted or none are. [Asset fields, filters and retention](/docs/api/assets).
-
-</Details>
-
-## Traceable links
-
-Share one file so each recipient downloads their own watermarked copy. Scopes: `links:write` to create, estimate and revoke, `links:read` to read. Each copy costs one embed of the file.
-
-<Details title="Create, follow and revoke a link">
-
-```java
-var link = client.createLink(
-    result.sourceAssetId(), // the original of a file you watermarked
-    "Board pack, October",
-    EtchvClient.LinkOptions.recipients(List.of("alex@example.com", "sam@example.com"))
-        .withDownloadLimit(3));
-System.out.println(link.url()); // send this to your recipients
-
-for (var recipient : client.getLink(link.id()).recipients()) {
-    System.out.println(recipient.email() + " " + recipient.openedAt() + " " + recipient.copy().status());
-}
-
-client.revokeLink(link.id());
-```
-
-`estimateLink` takes the same arguments and reports the credits without creating the link. `listLinks` and `listLinkEvents` page with `before` set to the previous page's `nextCursor()`. When a detected file is one of your links' copies, the `DetectionResult`'s `copy()` names the link and the recipient.
-
-`deleteLink` deletes a link with every recipient's opens, downloads and copy. `removeLinkRecipient` takes a recipient's `id()`, deletes their opens, downloads and copy, and returns the link without them. Neither can be undone, and detection no longer names a deleted recipient. Both need an owner or admin and, for an API key, `assets:delete` as well as `links:write`. [Links reference](/docs/api/links).
-
-</Details>
-
-## Async jobs and webhooks
-
-To start a job without waiting for the result, call `submitEmbed` or `submitDetection`. Set the media type to `images` or `documents`. The call returns a JSON receipt.
-
-Check an embedding job with `getJob(requestId, false)` and a detection job with `getJob(requestId, true)`.
-
-<Details title="Submit and collect an async job">
-
-Read the file into memory before you submit it.
-
-```java
-var job = client.submitEmbed("documents", pdfBytes, Map.of("delivery", "delivery_001"),
-    new EtchvClient.Options("document.pdf", "delivery_001"), webhookId);
-String requestId = job.get("request_id").getAsString();
-var status = client.getJob(requestId, false);   // queued, running, retrying, succeeded, failed
-var result = client.getEmbedResult(requestId);  // waits while the job is pending
-```
-
-The webhook is optional. In Java or Rust, pass `null` or `None` to skip it. Save the receipt. [Job handling](/docs/api/async).
-
-</Details>
-
-<Details title="Manage endpoints and verify webhooks">
-
-Methods: `createWebhook`, `listWebhooks`, `updateWebhook`, `deleteWebhook`, `listWebhookDeliveries`, `redeliverWebhook`. Viewing webhooks needs `webhooks:read`. Managing them needs `webhooks:write` and the owner or admin role. The signing secret is shown only once, so save it.
-
-```java
-boolean valid = EtchvClient.verifyWebhookSignature(rawBody,
-    request.getHeader("X-Etchv-Timestamp"), request.getHeader("X-Etchv-Signature"), signingSecret);
-if (!valid) throw new SecurityException("Invalid webhook signature");
-// Then check the body id equals X-Etchv-Event-ID, deduplicate, enqueue work, and return 2xx.
-```
-
-`verifyWebhookSignature` checks the signature and timestamp. Reject an invalid signature. Then check that the event ID in the body matches `X-Etchv-Event-ID`. Pass the raw request bytes and use a 300-second timestamp tolerance. Then skip events you already handled, queue the work and return `2xx`. [Verification rules](/docs/api/webhooks#verify-every-delivery).
-
-</Details>
-
-## GPU processing
-
-On Business or Enterprise plans, pass `options.withAccelerator(EtchvClient.Accelerator.GPU)`. GPU processing uses 3× the credits. If processing falls back to CPU, it uses normal credits. `result.accelerator()` shows which one was used. See
-[GPU processing](/docs/api/gpu).
-
-## PDF scripts and actions
-
-A watermarked PDF keeps its scripts and actions by default. To remove what a PDF viewer runs by itself, pass `options.withActiveContent(EtchvClient.ActiveContent.REMOVE_AUTO_RUN)` to `embedDocument` or `submitEmbed("documents", …)`, or `BatchOptions.withActiveContent` for a batch of PDFs. The API refuses it for a DOCX or PPTX, and for a batch unless every file is a PDF. See [scripts and actions](/docs/api/documents#scripts-and-actions).
-
-## Choose where results are stored
-
-[Connect your bucket](/docs/storage). Then pass its destination ID and, if you like, an object key (the file's path in the bucket). Leave both out to use Etchv storage.
-
-<Details title="Deliver to your bucket">
-
-```java
-var job = client.submitEmbed("documents", pdfBytes,
-    Map.of("recipient", "customer-123"),
-    new EtchvClient.Options("report.pdf", "report-export-001", destinationId,
-        "reports/watermarked.pdf"), null);
-// After the watermark job reports succeeded:
-var delivery = client.getStorageDelivery(job.get("storage_delivery_id").getAsString());
-```
-
-After the job succeeds, check the delivery with the `storage:read` scope. Checking before then returns `404`. When the status is `stored`, download the file with `downloadStorageDelivery`.
-
-`retryStorageDelivery` retries a failed or cancelled delivery at no cost. It needs `storage:write` and the owner or admin role. To manage destinations and deliveries, use `createStorageDestination`, `verifyStorageDestination`, `updateStorageDestination`, `deleteStorageDestination`, `createStorageDelivery`. See [delivery recovery](/docs/storage#retry-retention-and-deletion).
-
-</Details>
+<Cards>
+  <Card href="/docs/sdks" title="All SDKs">
+    Compare the six SDKs and their shared rules.
+  </Card>
+  <Card href="/docs/api/errors" title="Errors and limits">
+    See what each HTTP status means.
+  </Card>
+</Cards>

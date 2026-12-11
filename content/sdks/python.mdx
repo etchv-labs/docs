@@ -29,16 +29,21 @@ with Etchv(os.environ["ETCHV_API_KEY"]) as client:
 
 `check_api_key` checks your key and uses no credits. Save the output bytes exactly as returned; don't re-encode them.
 
-## Images and documents
+## <span id="images-and-documents" />Methods
 
-| Media | Embed / detect methods |
-| --- | --- |
-| [Images](/docs/api/embed) | `embed_image` / `detect_image` |
-| [PDFs](/docs/api/documents) | `embed_document` / `detect_document` |
+| Task | Methods | Reference |
+| --- | --- | --- |
+| Images | `embed_image` / `detect_image` | [Images](/docs/api/embed) · [Detect](/docs/api/detect) |
+| Documents | `embed_document` / `detect_document` | [PDFs](/docs/api/documents) · [Word and PowerPoint](/docs/api/docx-pptx) |
+| Async jobs | `submit_embed` / `submit_detection`, `get_job` | [Sync and async](/docs/api/async) |
+| Large-file upload | `upload_file` | [Large files](/docs/api/uploads) |
+| Batches | `submit_batch`, `submit_batch_zip`, `wait_for_batch`, `iter_batch_results`, `download_batch_archive_to` | [Batches](/docs/api/batches#sdks) |
+| Delete one asset | `delete_asset` | [Asset library](/docs/api/assets#delete-assets) |
+| Storage | `create_storage_destination`, `verify_storage_destination`, `update_storage_destination`, `delete_storage_destination`, `create_storage_delivery` | [Storage](/docs/storage#api-management) |
 
-For every media type, the watermarked file is in `result.image`, in its original format. Embedding also returns `watermark_id`, `request_id`, `content_type`, `filename`, `asset_id`, `source_asset_id` and `storage_delivery_id`.
+The watermarked file is in `result.image`, in its original format. Embedding also returns `watermark_id`, `request_id`, `content_type`, `filename`, `asset_id`, `source_asset_id` and `storage_delivery_id`.
 
-Detection returns the watermark it found, a confidence score and results for each page or frame. It does not return the original JSON. [Result fields](/docs/api/detect#response) · [Credits](/docs/billing#what-uses-credits).
+Detection returns the watermark ID and a confidence score, not your JSON: see [result fields](/docs/api/detect#response).
 
 <Details title="Client configuration">
 
@@ -56,20 +61,101 @@ Use a `with` block (a context manager) so the client closes when you are done. R
 
 </Details>
 
+## Asset library
+
+These calls use no credits. [Scopes, fields and retention](/docs/api/assets).
+
+```python
+page = client.list_assets(kind="watermarked", limit=25)
+for item in page["items"]:
+    asset = client.get_asset(item["id"])
+    updated = client.update_asset(asset["id"], version=asset["version"],
+                                  metadata={"campaign": "spring"})
+    if updated["file_available"]:
+        content = client.download_asset(updated["id"])
+# Pass cursor=page["next_cursor"] with the same filters for the next page.
+```
+
+An edit replaces all metadata and must send the asset’s current version; a `409` means the asset changed since you read it. `delete_assets` deletes 1–50 at once, all or none.
+
+## Traceable links
+
+Each copy costs one embed of the file. [Scopes and fields](/docs/api/links).
+
+```python
+link = client.create_link(
+    result.source_asset_id,  # the original of a file you watermarked
+    "Board pack, October",
+    recipients=["alex@example.com", "sam@example.com"],
+    download_limit=3,
+)
+print(link["url"])  # send this to your recipients
+
+for recipient in client.get_link(link["id"])["recipients"]:
+    print(recipient["email"], recipient["opened_at"], recipient["copy"]["status"])
+
+client.revoke_link(link["id"])
+```
+
+`estimate_link` takes the same arguments and reports the credits without creating the link. `list_links` and `list_link_events` page with `before=page["next_cursor"]`.
+
+`delete_link` and `remove_link_recipient` (by a recipient's `id`) can't be undone: see [what each deletes](/docs/api/links#delete-a-link).
+
+## Async jobs and webhooks
+
+Submit methods return a receipt without waiting. Media types: `images`, `documents`. Check status with `get_job(request_id)` for embedding and `get_job(request_id, detect=True)` for detection.
+
+```python
+job = client.submit_embed("documents", pdf_bytes, {"delivery": "delivery_001"},
+    filename="document.pdf", idempotency_key="delivery_001", webhook_id=webhook_id)
+status = client.get_job(job["request_id"])  # queued, running, retrying, succeeded, failed
+if status["status"] == "succeeded":
+    result = client.get_embed_result(job["request_id"])
+
+scan = client.submit_detection("documents", pdf_bytes, idempotency_key="scan_001")
+detection = client.get_detection_result(scan["request_id"])
+```
+
+The webhook is optional. Save the receipt. [Job handling](/docs/api/async).
+
+Manage endpoints with `create_webhook`, `list_webhooks`, `update_webhook`, `delete_webhook`, `list_webhook_deliveries`, `redeliver_webhook`. Verify each delivery before you parse it:
+
+```python
+from etchv import verify_webhook, WebhookVerificationError
+
+try:
+    event = verify_webhook(raw_body, request.headers, signing_secret)
+except WebhookVerificationError:
+    return 400
+# Deduplicate by event["id"], enqueue your work, then return 2xx.
+```
+
+`verify_webhook` verifies the signature, timestamp and event ID over the raw request bytes, or raises `WebhookVerificationError`. [Verification rules](/docs/api/webhooks#verify-every-delivery).
+
+## Choose where results are stored
+
+[Connect your bucket](/docs/storage), then pass its destination ID and, optionally, an object key (the file's path in the bucket).
+
+```python
+job = client.submit_embed("documents", pdf_bytes, {"recipient": "customer-123"},
+    filename="report.pdf", storage_destination_id=destination_id,
+    storage_key="reports/watermarked.pdf", idempotency_key="report-export-001")
+# After the watermark job reports succeeded:
+delivery = client.get_storage_delivery(job["storage_delivery_id"])
+if delivery["status"] == "stored":
+    data = client.download_storage_delivery(delivery["id"])
+```
+
+After the job succeeds, check the delivery with `storage:read`; checking earlier returns `404`. When the status is `stored`, download the file with `download_storage_delivery`. `retry_storage_delivery` retries a failed or cancelled delivery at no cost. See [delivery recovery](/docs/storage#retry-retention-and-deletion).
+
+## <span id="gpu-processing" /><span id="pdf-scripts-and-actions" />Request options
+
+- **GPU:** pass `accelerator="gpu"`; `result.accelerator` shows which accelerator ran. See [GPU processing](/docs/api/gpu).
+- **PDF scripts and actions:** pass `active_content="remove_auto_run"` on `embed_document`, `submit_embed("documents", ...)`, `submit_batch` or `submit_batch_zip` to remove what a PDF viewer runs by itself. See [scripts and actions](/docs/api/documents#scripts-and-actions).
+
 ## Errors and recovery
 
-Embedding retries and checks for results automatically. Detection, downloads and batch archives retry a dropped connection. Detection resends with the same idempotency key, and the API returns the first result at no extra charge.
-
-It keeps that result for 24 hours; pass `keep_result=False` to keep nothing, and a retry then runs detection again at no charge, uploading a large file again first. The detection requests stay within one client timeout counted from the first send; the new upload is bounded like any upload. Errors from a keyed call carry its `idempotency_key`.
-
-Save an [idempotency key](/docs/api/async#retry-safely) (a value you choose so a retry isn't run twice) before uploading. Then you can recover the request even if your app restarts.
-
-| Situation | Action |
-| --- | --- |
-| Client timeout | The accepted job keeps running. Resume it, or resend the same inputs with the same key |
-| Resume a job | `get_embed_result(request_id)` / `get_detection_result(request_id)` |
-| Changed inputs | Use a new key. Reusing the old key returns `409` |
-| Collect a saved result | Within 24 hours; see [retention](/docs/api/assets#files-and-records) |
+The shared [retry and recovery rules](/docs/sdks#retries-and-recovery) apply. After a client timeout, resume the job with `get_embed_result(request_id)` / `get_detection_result(request_id)`. Errors from a keyed call carry its `idempotency_key`.
 
 <Details title="Error types and handling">
 
@@ -93,125 +179,13 @@ See [HTTP errors](/docs/api/errors) and [retry behavior](/docs/api/async#retry-s
 
 </Details>
 
-## Asset library
+## Next steps
 
-Scopes: `assets:read` for downloads, `assets:write` for edits, `assets:delete` plus owner/admin for deletion. No credits used.
-
-<Details title="List, edit and download assets">
-
-```python
-page = client.list_assets(kind="watermarked", limit=25)
-for item in page["items"]:
-    asset = client.get_asset(item["id"])
-    updated = client.update_asset(asset["id"], version=asset["version"],
-                                  metadata={"campaign": "spring"})
-    if updated["file_available"]:
-        content = client.download_asset(updated["id"])
-# Pass cursor=page["next_cursor"] with the same filters for the next page.
-```
-
-An edit replaces all metadata and must send the asset’s current version. A `409` means the asset changed since you read it; reload and resolve the conflict. `delete_asset` deletes one asset. `delete_assets` deletes 1–50 at once: either all are deleted or none are. [Asset fields, filters and retention](/docs/api/assets).
-
-</Details>
-
-## Traceable links
-
-Share one file so each recipient downloads their own watermarked copy. Scopes: `links:write` to create, estimate and revoke, `links:read` to read. Each copy costs one embed of the file.
-
-<Details title="Create, follow and revoke a link">
-
-```python
-link = client.create_link(
-    result.source_asset_id,  # the original of a file you watermarked
-    "Board pack, October",
-    recipients=["alex@example.com", "sam@example.com"],
-    download_limit=3,
-)
-print(link["url"])  # send this to your recipients
-
-for recipient in client.get_link(link["id"])["recipients"]:
-    print(recipient["email"], recipient["opened_at"], recipient["copy"]["status"])
-
-client.revoke_link(link["id"])
-```
-
-`estimate_link` takes the same arguments and reports the credits without creating the link. `list_links` and `list_link_events` page with `before=page["next_cursor"]`. When a detected file is one of your links' copies, the detection result's `copy` names the link and the recipient.
-
-`delete_link` deletes a link with every recipient's opens, downloads and copy. `remove_link_recipient` takes a recipient's `id`, deletes their opens, downloads and copy, and returns the link without them. Neither can be undone, and detection no longer names a deleted recipient. Both need an owner or admin and, for an API key, `assets:delete` as well as `links:write`. [Links reference](/docs/api/links).
-
-</Details>
-
-## Async jobs and webhooks
-
-To get a receipt without waiting for the result, use `submit_embed` / `submit_detection`. Media types: `images`, `documents`.
-
-Check status with `get_job(request_id)` for embedding and `get_job(request_id, detect=True)` for detection.
-
-<Details title="Submit and collect an async job">
-
-Load the media bytes before submitting.
-
-```python
-job = client.submit_embed("documents", pdf_bytes, {"delivery": "delivery_001"},
-    filename="document.pdf", idempotency_key="delivery_001", webhook_id=webhook_id)
-status = client.get_job(job["request_id"])  # queued, running, retrying, succeeded, failed
-if status["status"] == "succeeded":
-    result = client.get_embed_result(job["request_id"])
-
-scan = client.submit_detection("documents", pdf_bytes, idempotency_key="scan_001")
-detection = client.get_detection_result(scan["request_id"])
-```
-
-The webhook is optional (Java/Rust: pass `null` / `None`). Save the receipt. [Job handling](/docs/api/async).
-
-</Details>
-
-<Details title="Manage endpoints and verify webhooks">
-
-Methods: `create_webhook`, `list_webhooks`, `update_webhook`, `delete_webhook`, `list_webhook_deliveries`, `redeliver_webhook`. Use `webhooks:read` to inspect or `webhooks:write` plus owner/admin to manage. Save the signing secret; it is shown only once.
-
-```python
-from etchv import verify_webhook, WebhookVerificationError
-
-try:
-    event = verify_webhook(raw_body, request.headers, signing_secret)
-except WebhookVerificationError:
-    return 400
-# Deduplicate by event["id"], enqueue your work, then return 2xx.
-```
-
-`verify_webhook` verifies the signature, timestamp and event ID, or raises `WebhookVerificationError`. Verify the raw request bytes, with a 300-second timestamp tolerance. Skip events you have already handled, queue your work, then return `2xx`. [Verification rules](/docs/api/webhooks#verify-every-delivery).
-
-</Details>
-
-## GPU processing
-
-On Business or Enterprise plans, pass `accelerator="gpu"`. GPU processing uses 3× credits. If the job falls back to CPU, it uses normal credits. `result.accelerator` reports the accelerator used. See
-[GPU processing](/docs/api/gpu).
-
-## PDF scripts and actions
-
-A watermarked PDF keeps its scripts and actions by default. Pass `active_content="remove_auto_run"` to `embed_document`, `submit_embed("documents", ...)`, `submit_batch` or `submit_batch_zip` to remove what a PDF viewer runs by itself. It is for PDFs only: the API refuses it for a DOCX or PPTX, and for a batch unless every file is a PDF. See
-[scripts and actions](/docs/api/documents#scripts-and-actions).
-
-## Choose where results are stored
-
-[Connect your bucket](/docs/storage), then pass its destination ID. You can also pass an object key, which is the file’s path in your bucket. Leave both out to use Etchv storage.
-
-<Details title="Deliver to your bucket">
-
-```python
-job = client.submit_embed("documents", pdf_bytes, {"recipient": "customer-123"},
-    filename="report.pdf", storage_destination_id=destination_id,
-    storage_key="reports/watermarked.pdf", idempotency_key="report-export-001")
-# After the watermark job reports succeeded:
-delivery = client.get_storage_delivery(job["storage_delivery_id"])
-if delivery["status"] == "stored":
-    data = client.download_storage_delivery(delivery["id"])
-```
-
-After the job succeeds, check the delivery with `storage:read`. Checking earlier returns `404`. When the status is `stored`, download the file with `download_storage_delivery`.
-
-With `storage:write` and owner/admin access, `retry_storage_delivery` retries a failed or cancelled delivery at no cost. Manage destinations and deliveries with: `create_storage_destination`, `verify_storage_destination`, `update_storage_destination`, `delete_storage_destination`, `create_storage_delivery`. See [delivery recovery](/docs/storage#retry-retention-and-deletion).
-
-</Details>
+<Cards>
+  <Card href="/docs/sdks" title="All SDKs">
+    Compare the six SDKs and their shared rules.
+  </Card>
+  <Card href="/docs/api/errors" title="Errors and limits">
+    See what each HTTP status means.
+  </Card>
+</Cards>

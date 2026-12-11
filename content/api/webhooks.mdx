@@ -1,5 +1,3 @@
-A webhook is a message Etchv sends to your server when an async job finishes. Each message is signed so you can check it came from Etchv. Use webhooks to collect results without polling.
-
 <Facts>
   <Fact label="Transport">HTTPS · port 443</Fact>
   <Fact label="Delivery">Up to 10 attempts</Fact>
@@ -7,6 +5,8 @@ A webhook is a message Etchv sends to your server when an async job finishes. Ea
 </Facts>
 
 ## Create an endpoint
+
+<Endpoint method="POST" path="/webhooks" />
 
 Use [Dashboard webhooks](/dashboard/webhooks) or the API. To create or change endpoints, you must be an owner or admin and use a key with `webhooks:write`. To view them, use `webhooks:read`.
 
@@ -19,15 +19,8 @@ curl https://api.etchv.com/webhooks \
 
 - Save the `signing_secret` from the `201` response. It is shown only once. The response also has `id`, `url`, `enabled` and `created_at`. The secret is separate from your API key.
 - Pass `?webhook_id=wh_…` when [submitting an async job](/docs/api/async), or `webhook_id` when [creating a batch](/docs/api/batches) or a [link](/docs/api/links). Only jobs, batches and links that select this endpoint send events to it.
-- Verify each delivery, save its event ID and reply quickly.
-
-<Details title="Endpoint security and secret rotation">
-
-Use a public HTTPS URL. Do not put passwords or secret tokens in it. Etchv blocks private, loopback, link-local and reserved addresses on every delivery. Redirects are not followed.
-
-To replace a lost secret or change it, create a new endpoint and use it in new requests. Disable the old endpoint once its pending deliveries finish.
-
-</Details>
+- Use a public HTTPS URL without passwords or secret tokens in it. Etchv blocks private, loopback, link-local and reserved addresses on every delivery. Redirects are not followed.
+- To replace a lost secret or change it, create a new endpoint and use it in new requests. Disable the old endpoint once its pending deliveries finish.
 
 ## Events
 
@@ -43,8 +36,18 @@ To replace a lost secret or change it, create a new endpoint and use it in new r
 | `accelerator.ready` | A requested [GPU wake-up](/docs/api/gpu#start-the-gpu) is ready |
 | `link.opened` | A recipient opened a [traceable link](/docs/api/links#webhook-events) |
 | `link.locked` | A traceable link stopped taking codes for the day after too many wrong ones |
+| `storage.delivery.succeeded` | The upload to [your bucket](/docs/storage) finished |
+| `storage.delivery.failed` | The upload to your bucket failed |
 
-Job events report only the final outcome. A single failed attempt that is retried sends no failure event. The event, the job’s completion and the credit charge are saved together. A batch sends one event when it ends; the files in it send no job events.
+Job events report only the final outcome. A single failed attempt that is retried sends no failure event. The event, the job’s completion and the credit charge are saved together.
+
+A batch sends one event when it ends; the files in it send no job events.
+
+<span id="customer-storage-delivery-events" />
+
+<Callout title="Watermark complete and file delivered are separate events">
+Storage events are sent when an async embed sets both `webhook_id` and `storage_destination_id`. `watermark.embed.succeeded` means the watermarked file passed its check. Wait for `storage.delivery.succeeded` before you use the copy in your bucket.
+</Callout>
 
 <Details title="Event payload example">
 
@@ -70,6 +73,8 @@ Job `data` includes the full receipt: format, units, credits, attempts, the webh
 
 For `accelerator.ready`, `data` contains the wake-up request’s `id`, `accelerator`, `status`, `ready_at` and `warm_until`.
 
+For storage events, `data` contains `delivery_id`, `asset_id`, `request_id`, `destination_id`, `status`, `error_code`, `uri` and `public_url` (`null` for private storage). A manual upload retry creates a new final event.
+
 </Details>
 
 <Details title="Batch event payload example">
@@ -89,7 +94,7 @@ For `accelerator.ready`, `data` contains the wake-up request’s `id`, `accelera
     "status_url": "/watermarks/batches/bat_7f3a0c9e2b4d4f6a8e1c5d3b9a7f2e10",
     "archive_status": "ready",
     "archive_url": "/watermarks/batches/bat_7f3a0c9e2b4d4f6a8e1c5d3b9a7f2e10/archive",
-    "archive_expires_at": "2026-10-10T14:09:00+00:00"
+    "archive_expires_at": "2026-10-10T14:09:00.000000Z"
   }
 }
 ```
@@ -111,8 +116,6 @@ The `archive_*` fields appear only when the batch asked for a zip. Read `status_
 - Reject timestamps more than 300 seconds away from your clock. Compare signatures in constant time (a comparison that takes the same time whether or not they match). Do this before parsing JSON.
 - Check that the body’s `id` matches the header. Save the event ID and queue your work in one step, so neither happens without the other.
 - Return `2xx`, also for duplicates you already saved. Download and process files outside the handler.
-
-<Details title="Python signature verification">
 
 ```python
 import hashlib
@@ -136,9 +139,7 @@ def verify_webhook(raw_body: bytes, headers, signing_secret: str) -> bool:
     return hmac.compare_digest(expected, signature)
 ```
 
-After this check, confirm the event ID matches and skip duplicates. [Official SDKs](/docs#choose-your-integration) also include signature helpers.
-
-</Details>
+The [SDKs](/docs/sdks) include signature helpers.
 
 ## Delivery guarantees and retries
 
@@ -149,25 +150,23 @@ Expect duplicate events and events out of order. Each retry has the same event I
 | Acknowledgment | Any `2xx` |
 | Automatic retry | Network failure, timeout or any non-`2xx`, including redirects |
 | Attempt limit | 10 total, over about 22 hours plus queue time |
+| Delays between attempts | 30 seconds, 2 minutes, 10 minutes, 30 minutes, 1 hour, 2 hours, 4 hours, 6 hours and 8 hours |
 | Handler timeout | 8-second socket timeout; 25-second gateway limit |
 | Job result | Available even if delivery fails; a failed delivery adds no watermarking charge |
-
-<Details title="Retry schedule">
-Delays between attempts: 30 seconds, 2 minutes, 10 minutes, 30 minutes, 1 hour, 2 hours, 4 hours, 6 hours and 8 hours.
-</Details>
 
 ## Inspect and redeliver
 
 | Action | Endpoint |
 | --- | --- |
 | List | `GET /webhooks` |
-| Create | `POST /webhooks` with `{ "url": "https://…" }` |
 | Enable / disable | `PATCH /webhooks/{id}` with `{ "enabled": false }` |
 | Delete | `DELETE /webhooks/{id}` |
 | Inspect deliveries | `GET /webhooks/{id}/deliveries` |
 | Redeliver | `POST /webhooks/{id}/deliveries/{event_id}/redeliver` |
 
-The dashboard shows each delivery’s status, payload and attempts. The API list returns `data` and `next_cursor`. Pass `next_cursor` as `after` to get the next page. Records last 30 days, and the last 30 attempts are kept. Your server’s response bodies are not saved.
+The dashboard shows each delivery’s status, payload and attempts. The API list returns `data` and `next_cursor`; pass `next_cursor` as `after` to get the next page.
+
+Records last 30 days, and the last 30 attempts are kept. Your server’s response bodies are not saved.
 
 <Details title="Redelivery, disabling and deletion">
 
@@ -177,12 +176,16 @@ Disabling or deleting an endpoint cancels its deliveries at their next send. Req
 
 </Details>
 
-## Customer storage delivery events
+## Next steps
 
-When an async embed sets both `webhook_id` and `storage_destination_id`, Etchv also sends `storage.delivery.succeeded` or `storage.delivery.failed` after the upload to your bucket finishes.
-
-<Callout title="Watermark complete and file delivered are separate events">
-`watermark.embed.succeeded` means the watermarked file passed its check. Wait for `storage.delivery.succeeded` before you use the copy in your bucket.
-</Callout>
-
-Storage `data` contains `delivery_id`, `asset_id`, `request_id`, `destination_id`, `status`, `error_code`, `uri` and `public_url` (`null` for private storage). Verify the signature and skip duplicates as usual, and do not assume events arrive in order. A manual upload retry creates a new final event. See [storage](/docs/storage).
+<Cards>
+  <Card href="/docs/api/async" title="Sync and async">
+    Select an endpoint on an async job with `webhook_id`.
+  </Card>
+  <Card href="/docs/storage" title="Storage">
+    Deliver results to your own bucket.
+  </Card>
+  <Card href="/docs/sdks" title="SDKs">
+    Verify signatures with a helper in six languages.
+  </Card>
+</Cards>

@@ -9,7 +9,7 @@ Create an [API key](/dashboard/api-keys) with `watermarks:embed`, `watermarks:de
 | Step | Configuration |
 | --- | --- |
 | Submit Watermark / Submit Detection | Map the filename and binary file data. Choose Image or PDF |
-| Reference and retry key | For embedding, supply non-empty JSON. Map an [idempotency key](/docs/api/async#retry-safely) (a value you choose so a retry isn't run twice) based on the source event, so it stays the same |
+| Reference and retry key | For embedding, supply non-empty JSON. Map an [idempotency key](/docs/api/async#retry-safely) based on the source event, so it stays the same |
 | Get Job Status | Check `status_url` about once a minute while the job is pending, up to 35 minutes |
 | Get Watermarked File | When embedding succeeds, collect the binary output using `result_url` |
 | Get Detection Result | When detection succeeds, collect the JSON using `result_url` |
@@ -30,14 +30,22 @@ To retry, send the same inputs with the same idempotency key. Collect job result
 
 The batch starts at once. Check it with **Get Batch** about once a minute until `status` is `completed`, `failed` or `cancelled`, then collect each file with **Get Watermarked File** and the item's `result_url`.
 
-With **Zip the results** on, **Download Batch Zip** gets every result as one zip once `archive_status` is `ready`, with a `manifest.json` listing the files and any failures. Each file costs the same credits as a single request, and files that fail are refunded; `error_code` on each item says why. Reuse the same idempotency key on retry to get the same batch back.
+With **Zip the results** on, **Download Batch Zip** gets every result as one zip once `archive_status` is `ready`, with a `manifest.json` listing the files and any failures.
+
+Each file costs the same credits as a single request, and files that fail are refunded; `error_code` on each item says why. Reuse the same idempotency key on retry to get the same batch back.
 
 Make modules send each request as one body, so Create Batch takes the files as a zip rather than uploading them one by one.
-
-See [shared workflow requirements](/docs/integrations#before-you-connect) and [async jobs](/docs/api/async).
 
 ## Traceable links
 
 **Create Traceable Link** shares a file from your [asset library](/docs/api/assets) so each recipient opens their own watermarked copy. Map the original's `asset_id` (a source asset, such as `source_asset_id` from a watermark job), a name, and either recipients' email addresses or allowed domains, with an idempotency key. Add each address to **Recipients**, or each domain to **Allowed domains**.
 
-The step returns the link with its `url`; send it to your recipients in your own email or chat step, because Etchv does not send it. Each copy costs one embed of the file, charged when it is made. The key needs `links:write`. See [traceable links](/docs/api/links).
+The step returns the link with its `url`. Send it to your recipients in your own email or chat step, because Etchv does not send it. The key needs `links:write`, and each copy is [charged when it is made](/docs/api/links#when-copies-are-made).
+
+## Next steps
+
+<Cards>
+  <Card href="/docs/integrations#before-you-connect" title="Workflow requirements">File limits, reference data and safe retries.</Card>
+  <Card href="/docs/api/async" title="Sync and async requests">Job statuses, polling and safe retries.</Card>
+  <Card href="/docs/api/links" title="Traceable links">Every field, and when copies are charged.</Card>
+</Cards>

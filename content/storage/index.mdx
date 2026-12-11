@@ -1,5 +1,3 @@
-Keep files on Etchv with no setup, or deliver watermarked results to your own cloud storage.
-
 ## Choose a storage location
 
 | Location | File retention |
@@ -7,9 +5,7 @@ Keep files on Etchv with no setup, or deliver watermarked results to your own cl
 | Etchv · default | Up to 1 year while your subscription is active; 30 days on the trial |
 | Your S3, GCS or Azure destination | Your bucket’s lifecycle policy |
 
-Both appear in the asset library. Records stay until you delete them. Original uploads stay on Etchv, wherever the output goes.
-
-If a subscription ends, Etchv keeps its files for 30 more days, but never past their first year. Subscribe again in that time to restore the full year. Each asset’s `file_expires_at` shows its current expiry date.
+Both appear in the asset library, and original uploads stay on Etchv wherever the output goes. [Files and records](/docs/api/assets#files-and-records) covers how long records last and what happens when a subscription ends.
 
 Connecting a bucket does not make it the default or move existing files. Choose it on each request, or use **Move to my storage** on an available Etchv-hosted result. Each result has one destination. You cannot move a result between your buckets or back to Etchv.
 
@@ -55,15 +51,15 @@ The default name is the output asset ID plus its usual file extension. Prefix `e
 
 ## Durable delivery to your bucket
 
-1. **Verify:** Etchv watermarks the file, checks the output and holds it in temporary storage.
-2. **Deliver:** A worker uploads those bytes. Retries add no watermarking charge.
-3. **Clean up:** After delivery, downloads read from your bucket. Etchv removes its temporary copy and the job-result object.
+<Figure src="/images/docs/storage-delivery.svg" alt="Three stages of delivery to your bucket: Etchv verifies the watermarked file, a worker uploads it, then Etchv cleans up." width={720} height={196} caption="Watermarking and delivery are confirmed separately: the file is verified first, then stored in your bucket." />
+
+Etchv holds the verified output in temporary storage until a worker uploads it. Retries add no watermarking charge. After delivery, Etchv removes its temporary copy and the job-result object.
 
 <Callout title="Wait for storage confirmation">
 A binary response or `watermark.embed.succeeded` confirms watermarking. Delivery status `stored` or `storage.delivery.succeeded` confirms the copy is in your bucket.
 </Callout>
 
-Until delivery, downloads may come from the temporary copy. Failed uploads stay visible under the chosen destination and can be retried for up to 30 days. Until one succeeds, the result stays on Etchv. `staging_deleted_at` confirms cleanup. Delivered assets have `file_expires_at: null` because your bucket controls how long files are kept.
+Until delivery, downloads may come from the temporary copy; afterward they read from your bucket. Failed uploads stay visible under the chosen destination. Until one succeeds, the result stays on Etchv. `staging_deleted_at` confirms cleanup. Delivered assets have `file_expires_at: null` because your bucket controls how long files are kept.
 
 ## Track and download a delivery
 
@@ -99,11 +95,7 @@ Direct public URLs follow your bucket’s access policy and skip this check. Dow
 
 ## API management
 
-| Scope | Access |
-| --- | --- |
-| `watermarks:embed` | Select an existing verified destination when embedding |
-| `storage:read` | List destinations, inspect deliveries and download |
-| `storage:write` + owner/admin | Manage, verify, move assets and retry delivery |
+Selecting a verified destination when embedding needs `watermarks:embed`. Reading destinations, deliveries and downloads needs `storage:read`. Changes need `storage:write` and an owner or admin. See [API key scopes](/docs/authentication#create-a-key).
 
 | Method | Path | Action |
 | --- | --- | --- |
@@ -127,7 +119,7 @@ A result’s destination and delivery key are fixed. Repeating the same result, 
 
 ## Retry, retention and deletion
 
-Etchv makes up to 10 automatic attempts over about 22 hours. For up to 30 days, you can start up to 10 manual retry cycles with no extra watermarking charge.
+Etchv makes up to 10 automatic attempts over about 22 hours, with the same delays as [webhook deliveries](/docs/api/webhooks#delivery-guarantees-and-retries). For up to 30 days, you can start up to 10 manual retry cycles. Each manual retry starts a new automatic cycle.
 
 | Error code | Check |
 | --- | --- |
@@ -137,14 +129,12 @@ Etchv makes up to 10 automatic attempts over about 22 hours. For up to 30 days, 
 | `export_too_large` | Output exceeds 256 MiB |
 | `verified_source_mismatch` | The temporary copy failed its checksum check; export is cancelled |
 
-<Details title="Retry timing and deletion behavior">
-
-Automatic delays: 30 seconds, 2 minutes, 10 minutes, 30 minutes, 1 hour, 2 hours, 4 hours, 6 hours and 8 hours. Each manual retry starts a new automatic cycle.
-
 Deleting an asset stops future exports and proxy downloads. Deleting a connection stops new exports and destroys its credentials. Uploads already in progress may finish. Neither action deletes objects in your bucket. Delivery history stays in Etchv.
 
-</Details>
+## <span id="sdks" />Next steps
 
-## SDKs
-
-All [six SDKs](/docs#choose-your-integration) support destination and object-key options, async embedding and delivery status.
+<Cards>
+  <Card href="/docs/api/webhooks#customer-storage-delivery-events" title="Delivery events">Receive a signed event when a copy reaches your bucket.</Card>
+  <Card href="/docs/api/assets" title="Asset library">List, download and delete stored files and their records.</Card>
+  <Card href="/docs#choose-your-integration" title="SDKs">All six SDKs support destination and object-key options, async embedding and delivery status.</Card>
+</Cards>

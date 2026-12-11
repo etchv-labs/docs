@@ -18,17 +18,8 @@ curl --fail-with-body https://api.etchv.com/watermarks/images/detect \
 
 ## Response
 
-Returns `200` JSON and an `X-Request-ID` header. Compare the `watermark_id` it found
-with the watermark ID you saved when you embedded the file.
-
-| Field | Meaning |
-| --- | --- |
-| `watermarked` | The same watermark was found in every frame, page or combined layer image |
-| `watermark_id` | Recovered 64-character hex ID, or `null` |
-| `confidence` | How certain the read was, from 0 to 1, taken from the least certain unit |
-| `units` | For each frame or page (unit): `index`, `watermarked`, `confidence` and `watermark_id`; indexes start at zero |
-| `copy` | With `links:read`, or signed in to the dashboard: present when the watermark is on a copy one of your [traceable links](/docs/api/links) made: `asset_id` (the copy), `link` (`id`, `name`), `recipient` (the email it was made for) and `opened_at` (when they first opened the link, or `null`) |
-| `asset` | With `assets:read`, or signed in to the dashboard: present when the watermark is on another of your watermarked assets: `asset_id`, `name`, `metadata` and `created_at` |
+Returns `200` JSON and an `X-Request-ID` header. Compare `watermark_id` with the one
+you saved when you embedded the file.
 
 ```json
 {
@@ -39,10 +30,19 @@ with the watermark ID you saved when you embedded the file.
     "asset_id": "ast_…",
     "link": { "id": "lnk_…", "name": "Q3 board deck" },
     "recipient": "alice@acme.com",
-    "opened_at": "2026-10-03T14:22:05Z"
+    "opened_at": "2026-10-03T14:22:05.000000Z"
   }
 }
 ```
+
+| Field | Meaning |
+| --- | --- |
+| `watermarked` | The same watermark was found in every frame, page or combined layer image |
+| `watermark_id` | Recovered 64-character hex ID, or `null` |
+| `confidence` | How certain the read was, from 0 to 1, taken from the least certain unit |
+| `units` | For each frame or page: `index`, `watermarked`, `confidence` and `watermark_id`; indexes start at zero |
+| `copy` | With `links:read`, or signed in to the dashboard: present when the watermark is on a copy one of your [traceable links](/docs/api/links) made: `asset_id` (the copy), `link` (`id`, `name`), `recipient` (the email it was made for) and `opened_at` (when they first opened the link, or `null`) |
+| `asset` | With `assets:read`, or signed in to the dashboard: present when the watermark is on another of your watermarked assets: `asset_id`, `name`, `metadata` and `created_at` |
 
 ## Interpret the result
 
@@ -52,23 +52,27 @@ with the watermark ID you saved when you embedded the file.
 - **No watermark found:** the detection still completed and is billed. It does not tell you whether an image is AI-generated.
 
 High confidence does not guarantee the exact watermark is recovered after edits. A match
-identifies a copy, not who shared it. Detection does not return your original JSON or create
-an asset-library record. Only your Organization’s own copies and assets are ever named, and only to a key or app that may read them.
+identifies a copy, not who shared it.
+
+Detection does not return your original JSON or create an asset-library record. Only
+your Organization’s own copies and assets are ever named, and only to a key or app that
+may read them.
+
+<Figure src="/images/docs/detect-page-capture-match.webp" alt="A PNG capture of a watermarked PDF page, with detection reporting an exact match to the copy issued to a demo recipient." width={720} height={316} caption="A page captured from a watermarked PDF as a PNG still carries the watermark. A match identifies a copy, not who shared it." />
 
 <Details title="Recovery from edited or photographed copies">
 
 A watermark ID is 256 bits. Etchv compares the watermark it reads with the ones it
 issued and still keeps on your Organization’s watermarked assets. If one differs by 48
-bits or fewer, Etchv returns that issued watermark ID. Only your Organization’s records
-are compared. Otherwise it returns the watermark it read, which may match no record.
+bits or fewer, Etchv returns that issued watermark ID. Otherwise it returns the watermark it read, which may match no record.
 Test the edits your workflow produces.
 
 </Details>
 
 ## Send a request again
 
-If a response never arrives (a dropped connection, for example), send the same request
-again with the same `Idempotency-Key` header (8–128 letters, digits, `-` or `_`). A resend
+If a response never arrives, resend the request
+with the same [`Idempotency-Key`](/docs/api/async#retry-safely) header. A resend
 with the same key and the same file is never charged again.
 
 | Situation | Response |
@@ -80,22 +84,35 @@ with the same key and the same file is never charged again.
 | After 24 hours or 5 re-runs, or a first request that never finished | `409` with `code` `replay_expired`; send it with a new key |
 | A different file with the same key | `409` |
 
-With a [large-file upload](/docs/api/uploads), send the same `upload_id` again. If nothing
-was kept, Etchv needs the file again: that resend returns `409` `upload_consumed`, so upload
-the file again and send its new `upload_id` with the same key. A PDF over 32 pages is detected
-as a job whatever `keep_result` says: a resend returns that job, as for an
-[async request](/docs/api/async).
+With a [large-file upload](/docs/api/uploads), send the same `upload_id` again; if nothing
+was kept, that resend returns `409` `upload_consumed`: upload the file again and send the
+new `upload_id` with the same key. A PDF over 32 pages is detected as a job whatever
+`keep_result` says: a resend returns that job, as for an [async request](/docs/api/async).
 
 ## Choose sync or async
 
 | Choice | How to request it |
 | --- | --- |
-| Synchronous | Use the endpoint above; returns detection JSON directly |
-| Background job | Append `/async`; returns a `202` receipt. [Collect the result](/docs/api/async) |
-| Completion event | Add `webhook_id` to an async request. [Webhooks](/docs/api/webhooks) |
+| Background job | Append `/async`; returns a `202` receipt. [Collect the result](/docs/api/async), or add `webhook_id` for a [webhook](/docs/api/webhooks) |
 | GPU | Add `accelerator=gpu`; Business/Enterprise, 3× credits when GPU runs. [GPU guide](/docs/api/gpu) |
 | Files over 95 MB | Send a [large-file upload](/docs/api/uploads) to the `/async` endpoint |
 
 Storage options are for embedding only. Large animations take longer because
-every frame is checked. A successful image detection still costs one CPU credit
-for the whole file. [Image limits](/docs/api/errors#image-limits).
+every frame is checked. [Image limits](/docs/api/errors#image-limits).
+
+## Detect a document
+
+Send a PDF, DOCX or PPTX to `POST /watermarks/documents/detect` instead, for one
+CPU credit per file.
+[PDFs](/docs/api/documents#billing-and-results) · [Word and PowerPoint](/docs/api/docx-pptx#detect-a-docx-or-pptx).
+
+## Next steps
+
+<Cards>
+  <Card href="/docs/api/links" title="Traceable links">
+    One watermarked copy per recipient.
+  </Card>
+  <Card href="/docs/api/errors" title="Errors and limits">
+    Status codes and limits.
+  </Card>
+</Cards>

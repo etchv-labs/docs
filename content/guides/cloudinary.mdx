@@ -1,10 +1,6 @@
 You run the service on your own server. Cloudinary notifies it of each upload, and it stores the watermarked copy next to the original.
 
-```
-upload to Cloudinary ──notification──► your service ──► Etchv
-       ▲                                                 │
-       └──────── watermarked copy as <public_id>_etchv ◄─┘
-```
+<Figure src="/images/docs/cloudinary-flow.svg" alt="Cloudinary sends an upload notification to your service, Etchv watermarks the image, and the copy is stored back." width={720} height={96} caption="The original stays as it was. The service stores the watermarked copy beside it as `<public_id>_etchv`." />
 
 The service is in the [Etchv integrations repository](https://github.com/etchv-labs/integrations/tree/main/cloudinary) under the MIT license.
 
@@ -77,3 +73,11 @@ After a `200` failure, fix the cause and upload the image again.
 - Uploads tagged `etchv-watermarked`, or whose public ID ends with the suffix, are skipped, so the service never watermarks its own copies. Pick a suffix your own public IDs don't use.
 - If your product environment has a default upload preset for API uploads, its incoming transformation also applies to the copy and can re-encode it.
 </Details>
+
+## Next steps
+
+<Cards>
+  <Card href="/docs/api/detect" title="Detect a watermark">Match a copy you find to the upload it came from.</Card>
+  <Card href="/docs/api/embed" title="Image watermarking API">Formats, limits and options for the embed the service makes.</Card>
+  <Card href="/docs/billing" title="Plans and credits">What each watermarked upload costs.</Card>
+</Cards>

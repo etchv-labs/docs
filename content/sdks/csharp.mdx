@@ -29,16 +29,21 @@ Console.WriteLine($"{detection.Watermarked} {detection.WatermarkId} {detection.C
 
 `GetApiKeyInfoAsync` checks your API key and uses no credits. Save the output bytes as they are. Do not re-encode the file.
 
-## Images and documents
+## <span id="images-and-documents" />Methods
 
-| Media | Embed / detect methods |
-| --- | --- |
-| [Images](/docs/api/embed) | `EmbedImageAsync` / `DetectImageAsync` |
-| [PDFs](/docs/api/documents) | `EmbedDocumentAsync` / `DetectDocumentAsync` |
+| Task | Methods | Reference |
+| --- | --- | --- |
+| Images | `EmbedImageAsync` / `DetectImageAsync` | [Images](/docs/api/embed) · [Detect](/docs/api/detect) |
+| Documents | `EmbedDocumentAsync` / `DetectDocumentAsync` | [PDFs](/docs/api/documents) · [Word and PowerPoint](/docs/api/docx-pptx) |
+| Async jobs | `SubmitEmbedAsync` / `SubmitDetectionAsync`, `GetJobAsync` | [Sync and async](/docs/api/async) |
+| Large-file upload | `UploadFileAsync` | [Large files](/docs/api/uploads) |
+| Batches | `SubmitBatchAsync`, `SubmitBatchZipAsync`, `WaitForBatchAsync`, `IterBatchResultsAsync`, `DownloadBatchArchiveAsync` | [Batches](/docs/api/batches#sdks) |
+| Delete one asset | `DeleteAssetAsync` | [Asset library](/docs/api/assets#delete-assets) |
+| Storage | `CreateStorageDestinationAsync`, `VerifyStorageDestinationAsync`, `UpdateStorageDestinationAsync`, `DeleteStorageDestinationAsync`, `CreateStorageDeliveryAsync` | [Storage](/docs/storage#api-management) |
 
-For every media type, `result.Bytes` holds the watermarked file in its original format. Embedding also returns `WatermarkId`, `RequestId`, `ContentType`, `Filename`, `AssetId`, `SourceAssetId` and `StorageDeliveryId`.
+`result.Bytes` holds the watermarked file in its original format. Embedding also returns `WatermarkId`, `RequestId`, `ContentType`, `Filename`, `AssetId`, `SourceAssetId` and `StorageDeliveryId`.
 
-Detection returns the watermark it found, a confidence score, and results for each frame or page. It does not return the JSON you sent when you embedded the file. [Result fields](/docs/api/detect#response) · [Credits](/docs/billing#what-uses-credits).
+Detection returns the watermark ID and a confidence score, not your JSON: see [result fields](/docs/api/detect#response).
 
 <Details title="Client configuration">
 
@@ -48,20 +53,103 @@ Every operation takes a `CancellationToken`. Cancelling raises `OperationCancele
 
 </Details>
 
+## Asset library
+
+These calls use no credits. [Scopes, fields and retention](/docs/api/assets).
+
+```csharp
+var page = await client.ListAssetsAsync(new AssetListOptions(Kind: "watermarked"));
+foreach (var item in page.Items) {
+    var asset = await client.GetAssetAsync(item.Id);
+    var updated = await client.UpdateAssetAsync(asset.Id, asset.Version,
+        new Dictionary<string, object?> { ["metadata"] = new { campaign = "spring" } });
+    if (updated.FileAvailable) {
+        byte[] bytes = await client.DownloadAssetAsync(updated.Id);
+    }
+}
+// Use NextCursor with the same filters to continue listing.
+```
+
+An edit replaces the metadata and must send the asset's current version; a `409` means the asset changed since you read it. `DeleteAssetsAsync` deletes 1–50 at once, all or none.
+
+## Traceable links
+
+Each copy costs one embed of the file. [Scopes and fields](/docs/api/links).
+
+```csharp
+var link = await client.CreateLinkAsync(new LinkRequest(
+    result.SourceAssetId!, // the original of a file you watermarked
+    "Board pack, October",
+    Recipients: ["alex@example.com", "sam@example.com"],
+    DownloadLimit: 3));
+Console.WriteLine(link.Url); // send this to your recipients
+
+foreach (var recipient in (await client.GetLinkAsync(link.Id)).Recipients)
+    Console.WriteLine($"{recipient.Email} {recipient.OpenedAt} {recipient.Copy.Status}");
+
+await client.RevokeLinkAsync(link.Id);
+```
+
+`EstimateLinkAsync` takes the same `LinkRequest` and reports the credits without creating the link. A workspace without the credits for the copies gets an `EtchvException` with status `402` and `Code` `insufficient_credits`. `ListLinksAsync` and `ListLinkEventsAsync` page with `before: page.NextCursor`.
+
+`DeleteLinkAsync` and `RemoveLinkRecipientAsync` (by a recipient's `Id`) can't be undone: see [what each deletes](/docs/api/links#delete-a-link).
+
+## Async jobs and webhooks
+
+Submit methods return a `JobReceipt` without waiting. Set the media type to `images` or `documents`. On other methods, the `Async` suffix only means C# async I/O, not a background job on the server.
+
+Check an embedding job with `GetJobAsync(requestId)` and a detection job with `GetJobAsync(requestId, detect: true)`.
+
+```csharp
+var job = await client.SubmitEmbedAsync("documents", pdfBytes,
+    new Dictionary<string, object?> { ["delivery"] = "delivery_001" },
+    new RequestOptions("document.pdf", "delivery_001"), webhookId);
+var status = await client.GetJobAsync(job.RequestId);
+if (status.Status == "succeeded")
+{
+    var output = await client.GetEmbedResultAsync(job.RequestId);
+}
+```
+
+The webhook is optional. Save the receipt. [Job handling](/docs/api/async).
+
+Manage endpoints with `CreateWebhookAsync`, `ListWebhooksAsync`, `UpdateWebhookAsync`, `DeleteWebhookAsync`, `ListWebhookDeliveriesAsync`, `RedeliverWebhookAsync`. Verify each delivery before you parse it:
+
+```csharp
+using var buffer = new MemoryStream();
+await request.Body.CopyToAsync(buffer);
+if (!WebhookSignature.Verify(buffer.ToArray(), request.Headers["X-Etchv-Timestamp"],
+        request.Headers["X-Etchv-Signature"], signingSecret))
+    return Results.Unauthorized();
+// Parse JSON, check id == X-Etchv-Event-ID, deduplicate, enqueue work, then return 2xx.
+```
+
+`WebhookSignature.Verify` checks the signature and timestamp over the raw request bytes. Your handler must also check that the event ID in the body matches `X-Etchv-Event-ID`. [Verification rules](/docs/api/webhooks#verify-every-delivery).
+
+## Choose where results are stored
+
+[Connect your bucket](/docs/storage), then pass its destination ID and, optionally, an object key (the file's path in the bucket).
+
+```csharp
+var job = await client.SubmitEmbedAsync("documents", pdfBytes,
+    new Dictionary<string, object?> { ["recipient"] = "customer-123" },
+    new RequestOptions(Filename: "report.pdf", IdempotencyKey: "report-export-001",
+        StorageDestinationId: destinationId, StorageKey: "reports/watermarked.pdf"));
+// After the watermark job reports succeeded:
+var delivery = await client.GetStorageDeliveryAsync((await client.GetJobAsync(job.RequestId)).StorageDeliveryId!);
+if (delivery.Status == "failed") await client.RetryStorageDeliveryAsync(delivery.Id);
+```
+
+After the job succeeds, check the delivery with the `storage:read` scope; checking before then returns `404`. When the status is `stored`, download the file with `DownloadStorageDeliveryAsync`. `RetryStorageDeliveryAsync` retries a failed or cancelled delivery at no cost. See [delivery recovery](/docs/storage#retry-retention-and-deletion).
+
+## <span id="gpu-processing" /><span id="pdf-scripts-and-actions" />Request options
+
+- **GPU:** pass `new RequestOptions(Accelerator: Accelerator.Gpu)`; `result.Accelerator` shows which accelerator ran. See [GPU processing](/docs/api/gpu).
+- **PDF scripts and actions:** pass `new RequestOptions { ActiveContent = ActiveContent.RemoveAutoRun }` on `EmbedDocumentAsync` or `SubmitEmbedAsync("documents", ...)`, or the same setting on `BatchOptions` to remove what a PDF viewer runs by itself. See [scripts and actions](/docs/api/documents#scripts-and-actions).
+
 ## Retries and recovery
 
-Embedding retries and checks job status for you. Detection, downloads and batch archives retry a dropped connection. Detection resends with the same idempotency key, and the API returns the first result at no extra charge.
-
-It keeps that result for 24 hours; set `KeepResult = false` on `RequestOptions` to keep nothing, and a retry then runs detection again at no charge, uploading a large file again first. The detection requests stay within one client timeout counted from the first send; the new upload is bounded like any upload. An `EtchvException` from detection carries its `IdempotencyKey`.
-
-Before you upload, save an [idempotency key](/docs/api/async#retry-safely) (a value you choose so a retry isn't run twice). With it, you can recover the request even after your program restarts.
-
-| Situation | Action |
-| --- | --- |
-| Client timeout | The accepted job keeps running. Resume it, or resend the same inputs with the same key |
-| Resume a job | `GetEmbedResultAsync(requestId)` / `GetDetectionResultAsync(requestId)` |
-| Changed inputs | Use a new key. Reusing a key with different inputs returns `409` |
-| Collect a saved result | Within 24 hours. See [retention](/docs/api/assets#files-and-records) |
+The shared [retry and recovery rules](/docs/sdks#retries-and-recovery) apply. After a client timeout, resume the job with `GetEmbedResultAsync(requestId)` / `GetDetectionResultAsync(requestId)`. An `EtchvException` from detection carries its `IdempotencyKey`.
 
 <Details title="Error types and handling">
 
@@ -86,125 +174,13 @@ See [HTTP errors](/docs/api/errors) and [retry behavior](/docs/api/async#retry-s
 
 </Details>
 
-## Asset library
+## Next steps
 
-These calls use no credits. Downloads need the `assets:read` scope, and edits need `assets:write`. Deleting needs `assets:delete` and the owner or admin role.
-
-<Details title="List, edit and download assets">
-
-```csharp
-var page = await client.ListAssetsAsync(new AssetListOptions(Kind: "watermarked"));
-foreach (var item in page.Items) {
-    var asset = await client.GetAssetAsync(item.Id);
-    var updated = await client.UpdateAssetAsync(asset.Id, asset.Version,
-        new Dictionary<string, object?> { ["metadata"] = new { campaign = "spring" } });
-    if (updated.FileAvailable) {
-        byte[] bytes = await client.DownloadAssetAsync(updated.Id);
-    }
-}
-// Use NextCursor with the same filters to continue listing.
-```
-
-An edit replaces the metadata and must send the asset's current version. A `409` conflict means the asset changed since you read it, so fetch it again and redo your edit. `DeleteAssetAsync` deletes one asset. `DeleteAssetsAsync` deletes 1–50 assets as one action: either all are deleted or none are. [Asset fields, filters and retention](/docs/api/assets).
-
-</Details>
-
-## Traceable links
-
-Share one file so each recipient downloads their own watermarked copy. Scopes: `links:write` to create, estimate and revoke, `links:read` to read. Each copy costs one embed of the file.
-
-<Details title="Create, follow and revoke a link">
-
-```csharp
-var link = await client.CreateLinkAsync(new LinkRequest(
-    result.SourceAssetId!, // the original of a file you watermarked
-    "Board pack, October",
-    Recipients: ["alex@example.com", "sam@example.com"],
-    DownloadLimit: 3));
-Console.WriteLine(link.Url); // send this to your recipients
-
-foreach (var recipient in (await client.GetLinkAsync(link.Id)).Recipients)
-    Console.WriteLine($"{recipient.Email} {recipient.OpenedAt} {recipient.Copy.Status}");
-
-await client.RevokeLinkAsync(link.Id);
-```
-
-`EstimateLinkAsync` takes the same `LinkRequest` and reports the credits without creating the link. A workspace without the credits for the copies gets an `EtchvException` with status `402` and `Code` `insufficient_credits`. `ListLinksAsync` and `ListLinkEventsAsync` page with `before: page.NextCursor`. When a detected file is one of your links' copies, the `DetectionResult`'s `Copy` names the link and the recipient.
-
-`DeleteLinkAsync` deletes a link with every recipient's opens, downloads and copy. `RemoveLinkRecipientAsync` takes a recipient's `Id`, deletes their opens, downloads and copy, and returns the link without them. Neither can be undone, and detection no longer names a deleted recipient. Both need an owner or admin and, for an API key, `assets:delete` as well as `links:write`. [Links reference](/docs/api/links).
-
-</Details>
-
-## Async jobs and webhooks
-
-To start a job without waiting for the result, call `SubmitEmbedAsync` or `SubmitDetectionAsync`. Set the media type to `images` or `documents`. These calls return a `JobReceipt`. On other methods, the `Async` suffix only means C# async I/O. It does not mean a background job on the server.
-
-Check an embedding job with `GetJobAsync(requestId)` and a detection job with `GetJobAsync(requestId, detect: true)`.
-
-<Details title="Submit and collect an async job">
-
-Read the file into memory before you submit it.
-
-```csharp
-var job = await client.SubmitEmbedAsync("documents", pdfBytes,
-    new Dictionary<string, object?> { ["delivery"] = "delivery_001" },
-    new RequestOptions("document.pdf", "delivery_001"), webhookId);
-var status = await client.GetJobAsync(job.RequestId);
-if (status.Status == "succeeded")
-{
-    var output = await client.GetEmbedResultAsync(job.RequestId);
-}
-```
-
-The webhook is optional. In Java or Rust, pass `null` or `None` to skip it. Save the receipt. [Job handling](/docs/api/async).
-
-</Details>
-
-<Details title="Manage endpoints and verify webhooks">
-
-Methods: `CreateWebhookAsync`, `ListWebhooksAsync`, `UpdateWebhookAsync`, `DeleteWebhookAsync`, `ListWebhookDeliveriesAsync`, `RedeliverWebhookAsync`. Viewing webhooks needs `webhooks:read`. Managing them needs `webhooks:write` and the owner or admin role. The signing secret is shown only once, so save it.
-
-```csharp
-using var buffer = new MemoryStream();
-await request.Body.CopyToAsync(buffer);
-if (!WebhookSignature.Verify(buffer.ToArray(), request.Headers["X-Etchv-Timestamp"],
-        request.Headers["X-Etchv-Signature"], signingSecret))
-    return Results.Unauthorized();
-// Parse JSON, check id == X-Etchv-Event-ID, deduplicate, enqueue work, then return 2xx.
-```
-
-`WebhookSignature.Verify` checks the signature and timestamp. Your handler must also check that the event ID in the body matches `X-Etchv-Event-ID`. Pass the raw request bytes and use a 300-second timestamp tolerance. Then skip events you already handled, queue the work and return `2xx`. [Verification rules](/docs/api/webhooks#verify-every-delivery).
-
-</Details>
-
-## GPU processing
-
-On Business or Enterprise plans, pass `new RequestOptions(Accelerator: Accelerator.Gpu)`. GPU processing uses 3× the credits. If processing falls back to CPU, it uses normal credits. `result.Accelerator` shows which one was used. See
-[GPU processing](/docs/api/gpu).
-
-## PDF scripts and actions
-
-A watermarked PDF keeps its scripts and actions by default. To also remove what a PDF viewer runs by itself, pass `new RequestOptions { ActiveContent = ActiveContent.RemoveAutoRun }` to `EmbedDocumentAsync` or `SubmitEmbedAsync("documents", ...)`, or set it on `BatchOptions` for a batch of PDFs. See
-[scripts and actions](/docs/api/documents#scripts-and-actions).
-
-## Choose where results are stored
-
-[Connect your bucket](/docs/storage). Then pass its destination ID and, if you like, an object key (the file's path in the bucket). Leave both out to use Etchv storage.
-
-<Details title="Deliver to your bucket">
-
-```csharp
-var job = await client.SubmitEmbedAsync("documents", pdfBytes,
-    new Dictionary<string, object?> { ["recipient"] = "customer-123" },
-    new RequestOptions(Filename: "report.pdf", IdempotencyKey: "report-export-001",
-        StorageDestinationId: destinationId, StorageKey: "reports/watermarked.pdf"));
-// After the watermark job reports succeeded:
-var delivery = await client.GetStorageDeliveryAsync((await client.GetJobAsync(job.RequestId)).StorageDeliveryId!);
-if (delivery.Status == "failed") await client.RetryStorageDeliveryAsync(delivery.Id);
-```
-
-After the job succeeds, check the delivery with the `storage:read` scope. Checking before then returns `404`. When the status is `stored`, download the file with `DownloadStorageDeliveryAsync`.
-
-`RetryStorageDeliveryAsync` retries a failed or cancelled delivery at no cost. It needs `storage:write` and the owner or admin role. To manage destinations and deliveries, use `CreateStorageDestinationAsync`, `VerifyStorageDestinationAsync`, `UpdateStorageDestinationAsync`, `DeleteStorageDestinationAsync`, `CreateStorageDeliveryAsync`. See [delivery recovery](/docs/storage#retry-retention-and-deletion).
-
-</Details>
+<Cards>
+  <Card href="/docs/sdks" title="All SDKs">
+    Compare the six SDKs and their shared rules.
+  </Card>
+  <Card href="/docs/api/errors" title="Errors and limits">
+    See what each HTTP status means.
+  </Card>
+</Cards>

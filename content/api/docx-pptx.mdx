@@ -1,0 +1,94 @@
+<Endpoint method="POST" path="/watermarks/documents" />
+
+<Facts>
+  <Fact label="Upload">DOCX, PPTX 20 MB</Fact>
+  <Fact label="Output">Same format, editable</Fact>
+  <Fact label="CPU cost">1 credit / unit</Fact>
+</Facts>
+
+## Request
+
+Send a DOCX or PPTX and a JSON reference object that is not empty. Your API key
+needs the `watermarks:embed` permission.
+
+```sh
+curl --fail-with-body https://api.etchv.com/watermarks/documents \
+  -H "X-API-Key: $ETCHV_API_KEY" \
+  -H "Idempotency-Key: investor-preview-42" \
+  -F 'file=@presentation.pptx' \
+  --form-string 'data={"delivery":"investor-preview-42"}' \
+  -D response-headers.txt --output response-body
+```
+
+A `200` response returns the watermarked file. A `202` response returns a job receipt
+instead, so check the status before you save the body as a document. Save the watermark ID
+from the `X-Watermark-ID` header with your record.
+[Response headers and request options](/docs/api/embed#request-options) ·
+[Async jobs and document options](/docs/api/documents#choose-sync-or-async).
+
+## Supported files
+
+| Requirement | Limit |
+| --- | --- |
+| Files | DOCX and PPTX (Office Open XML); not macro-enabled, templates, slide shows or password-protected |
+| Upload / output / detection | 20 MB / 100 MB / 95 MB in one request, 100 MB through a [large-file upload](/docs/api/uploads) |
+| Watermark units | Up to 128 page or slide watermarks and images, 40 MP in total |
+| Slide backgrounds | Solid colors, pictures and linear gradients; pattern fills, tiled pictures and path gradients are not supported yet, and a stereo, multi-angle or panorama JPEG background is refused |
+
+Text, tables, fields, tracked changes, comments, notes, animations and layouts are
+unchanged. The file's preview thumbnail, a picture of the original's first page or
+slide, is removed; Word and PowerPoint save a new one.
+
+## Watermark units
+
+| Unit | What carries the watermark |
+| --- | --- |
+| Pages | Every Word header that a page shows gets a page-sized picture behind the text, made from the page's own color with the watermark. Sections without a header get one that holds only this picture |
+| Slides | Every slide, including hidden slides, gets its background as a picture with the watermark. Slides with the same background share one. A gradient background becomes a picture of the gradient |
+| Images | Every JPEG, PNG, GIF, BMP or TIFF image of at least 64 pixels on each side is watermarked in its own format |
+
+Some images are exceptions:
+
+- Smaller images, animations, GIFs over 1 MP, stereo, multi-angle and panorama JPEGs,
+  and vector graphics are unchanged, and the rest of the document is still watermarked.
+- A JPEG that holds more images after the photo, such as an HDR gain map, becomes a
+  JPEG of the photo alone, as for [image uploads](/docs/api/embed#native-format-preservation).
+- A mostly transparent image that cannot carry the watermark within the quality limit,
+  such as a few lines of text on a clear background, is also left unchanged, as long as
+  the page or slide pictures and every other image carry it.
+
+Etchv must detect the exact watermark in every unit it watermarks in the final file,
+and each unit must meet 35 dB PSNR.
+
+## Detect a DOCX or PPTX
+
+Send the file to `POST /watermarks/documents/detect` with `watermarks:detect`.
+
+<Callout title="Detection reads the file">
+  Detect a DOCX or PPTX by uploading the file. Its page and slide pictures and its
+  images recover the watermark exactly. Removing a header, a slide background or an
+  image removes that unit's watermark.
+
+  A screenshot, print or PDF export of a page or slide that is mostly text is usually
+  not traceable, because the text covers most of the picture behind it. Photos in the
+  document keep their own watermark when copied.
+</Callout>
+
+## Billing and results
+
+| Operation | Cost and result |
+| --- | --- |
+| Embed | A DOCX or PPTX costs one credit per watermark unit: each page or slide background picture and each image. If the request fails, the reserved credits are refunded |
+| Detect | One CPU credit per file, whatever its page count |
+| Detection result | `units` reports each DOCX/PPTX unit with its `part` name. The top-level watermark ID is present only when Etchv finds the same watermark on every unit that carries one, so images added later do not hide it |
+
+## Next steps
+
+<Cards>
+  <Card href="/docs/api/documents" title="PDFs">
+    Jobs, retries and SDK methods.
+  </Card>
+  <Card href="/docs/api/uploads" title="Large files">
+    Send a large file by upload ID.
+  </Card>
+</Cards>

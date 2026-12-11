@@ -1,4 +1,4 @@
-Browse, download and organize your files in the [asset library](/dashboard/assets). Each successful embed creates two linked records: one for the original upload and one for the watermarked result. Detection does not create assets.
+Each successful embed creates two linked records: one for the original upload and one for the watermarked result. Detection does not create assets. Browse them in the [dashboard](/dashboard/assets) or with the API.
 
 <Facts>
   <Fact label="Files">Up to 1 year on Etchv*</Fact>
@@ -28,19 +28,13 @@ curl --get https://api.etchv.com/assets \
 | `media_type` | `image` or `document`; omit for all |
 | `watermark_id` | Exact 64-character hexadecimal watermark ID |
 
-Returns `{ "items": [...], "next_cursor": "..." }`, newest first. Use the same filters and Organization for every page. Stop when `next_cursor` is `null`. The list leaves out metadata contents. Read a single record to get them.
+Returns `{ "items": [...], "next_cursor": "..." }`, newest first. Use the same filters and Organization for every page, and stop when `next_cursor` is `null`. The list leaves out metadata contents; read a single record to get them.
 
-## Authentication
+<Figure src="/images/docs/dashboard-asset-library.webp" alt="The asset library in the dashboard: watermarked files with size, date, storage location and the date each is kept until." width={720} height={777} caption="The same records the API lists, with a search by watermark ID read from a copy you found." />
 
-Send `X-API-Key` on every request, including downloads. The only exception is a [download link](/docs/api/assets#share-a-download-link). A key can only reach assets in its own Organization.
+<span id="authentication" />Send `X-API-Key` on every request, including downloads; the only exception is a [download link](/docs/api/assets#share-a-download-link). A key reaches only its own Organization's assets.
 
-| Scope | Access |
-| --- | --- |
-| `assets:read` | List, read, download and create download links |
-| `assets:write` | Rename and replace metadata |
-| `assets:delete` | Delete; requires an owner or admin |
-
-Scopes are the permissions a key has. Existing keys do not gain new scopes automatically. In the dashboard, members can browse and edit. Owners and admins can also delete.
+Use `assets:read` to list, read, download and create download links, `assets:write` to edit, and `assets:delete` plus the owner or admin role to delete. Existing keys do not gain new [scopes](/docs/authentication#create-a-key) automatically. In the dashboard, members can browse and edit; owners and admins can also delete.
 
 ## Read a record
 
@@ -73,7 +67,7 @@ curl --fail-with-body "https://api.etchv.com/assets/$ASSET_ID/content" \
   -H "X-API-Key: $ETCHV_API_KEY" --output saved-file.png
 ```
 
-Use your asset’s file extension. The response keeps its MIME type and includes a filename. Keep the API key on your server. A `download_url` alone gives no access. To share a file without a key, create a download link.
+Use your asset’s file extension. The response keeps its MIME type and includes a filename. A `download_url` alone gives no access: to share a file without a key, create a download link.
 
 ## Share a download link
 
@@ -87,7 +81,7 @@ curl --request POST "https://api.etchv.com/assets/$ASSET_ID/links" \
 
 Returns `201` with `{ "url": "...", "expires_at": "..." }`. Anyone with the URL can download the file without an API key until it expires, so share it only with the person who needs the file. `expires_in` is 60–3600 seconds and defaults to 900.
 
-A link stops working before it expires when the asset is deleted, or when the key or membership that created it is revoked or expires. You can't revoke a single link. Revoke the key or delete the asset instead, so keep links short-lived.
+A link stops working early when the asset is deleted, or when the key or membership that created it is revoked or expires. You can't revoke a single link, so keep links short-lived.
 
 | Response when opened | Meaning |
 | --- | --- |
@@ -146,9 +140,9 @@ After an Etchv file expires, `file_available` is `false` and `download_url` is `
 
 Results kept in your own bucket include `storage_provider`, `storage_destination_id`, `storage_delivery_id` and `storage_status`. Once the status is `stored`, `file_expires_at` is `null` and the download endpoint reads from your bucket. Access is checked at download time, so a download can still fail if the object was removed or the connection was revoked.
 
-`staging_expires_at` shows how long a delivery can be retried, up to 30 days. `staging_deleted_at` confirms that Etchv’s temporary copy of the output was removed. A failed delivery stays visible and can be retried. Meanwhile, its result stays on Etchv. Originals stay on Etchv under the retention rules above.
+`staging_expires_at` shows how long a delivery can be retried, up to 30 days. `staging_deleted_at` confirms that Etchv’s temporary copy of the output was removed. A failed delivery can be retried; meanwhile, its result stays on Etchv. Originals stay on Etchv under the retention rules above.
 
-Connecting a bucket does not move existing files. Use **Move to my storage** on an available Etchv-hosted result. Each result has one destination. See [storage](/docs/storage).
+Connecting a bucket does not move existing files. See [storage](/docs/storage) to move a result.
 
 </Details>
 
@@ -179,6 +173,16 @@ Returns `204`. A batch either succeeds completely or changes nothing. Asset IDs 
 
 </Details>
 
-## SDKs
+## <span id="sdks" />Next steps
 
-All [six SDKs](/docs#choose-your-integration) support listing, downloads, version-checked edits and deletion of assets. Embedding results include both asset IDs.
+<Cards>
+  <Card href="/docs/api/links" title="Traceable links">
+    Share a source asset so each recipient downloads their own watermarked copy.
+  </Card>
+  <Card href="/docs/storage" title="Storage">
+    Keep watermarked results in your own bucket.
+  </Card>
+  <Card href="/docs/sdks" title="SDKs">
+    All six SDKs list, download, edit with a version check and delete assets.
+  </Card>
+</Cards>

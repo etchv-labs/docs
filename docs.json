@@ -1,66 +1,251 @@
 {
   "groups": [
     {
-      "title": "Getting started",
+      "title": "Get started",
       "pages": [
         {
           "slug": "",
           "file": "overview.mdx",
           "title": "Overview",
-          "description": "Etchv watermarking API docs. Add an invisible watermark to images, PDFs and documents, then detect it to match each copy to your records."
+          "heading": "Etchv watermarking API documentation",
+          "description": "Etchv is an invisible watermarking API for images, PDFs, Word and PowerPoint files. Embed a watermark, save its ID, then detect it in any copy you find.",
+          "updated": "2026-12-10"
         },
         {
           "slug": "quickstart",
           "file": "quickstart.mdx",
           "title": "Quickstart",
-          "description": "Watermarking API quickstart: set an API key, embed an invisible watermark in an image, save the watermark ID, then detect the watermark in a copy."
+          "heading": "Quickstart: watermark and detect an image",
+          "description": "Embed an invisible watermark in an image with one curl request, save the watermark ID, then detect it in the copy. The free trial includes 200 credits.",
+          "updated": "2026-12-10"
         },
         {
           "slug": "authentication",
           "file": "authentication.mdx",
           "title": "Authentication",
-          "description": "Create an Etchv API key with only the permissions your integration needs, keep it on your server, and fix common API authentication errors."
+          "heading": "API keys and authentication",
+          "description": "Send your Etchv API key in the X-API-Key header. Create a key with only the scopes your integration needs, keep it on your server, and fix 401 and 403.",
+          "updated": "2026-12-10"
         },
         {
           "slug": "billing",
           "file": "billing.mdx",
           "title": "Plans and credits",
-          "description": "Etchv watermarking plans and credits: the 7-day free trial, what each plan includes, what uses credits, rate limits and how to cancel."
-        },
-        {
-          "slug": "mcp",
-          "file": "mcp.mdx",
-          "title": "MCP server",
-          "description": "Use the Etchv MCP server to watermark files, detect watermarks and manage assets from your AI assistant. It runs locally over stdio with your API key."
+          "heading": "Plans, credits and rate limits",
+          "description": "Start with a 7-day trial of 200 credits, then see what each plan includes, what each operation costs, the rate limits by plan and how to cancel.",
+          "updated": "2026-12-10"
         }
       ]
     },
     {
-      "title": "Automation integrations",
+      "title": "Watermark and detect",
       "pages": [
         {
-          "slug": "integrations",
-          "file": "integrations/index.mdx",
-          "title": "Automate with Etchv",
-          "description": "Automate invisible watermarking with Zapier, n8n and Make. Each connector embeds or detects watermarks and collects results. Early access by invitation."
+          "slug": "api/embed",
+          "file": "api/embed.mdx",
+          "title": "Images",
+          "heading": "Image watermarking API",
+          "description": "POST /watermarks/images embeds an invisible watermark in an image and returns it in its original format with a watermark ID. Up to 50 MB and 40 MP.",
+          "updated": "2026-12-10"
         },
         {
-          "slug": "integrations/zapier",
-          "file": "integrations/zapier.mdx",
-          "title": "Zapier",
-          "description": "Add invisible watermarking and watermark detection to a Zap. Connect your Etchv account, watermark a file and see how files and retries work."
+          "slug": "api/visible",
+          "file": "api/visible.mdx",
+          "title": "Visible watermarks",
+          "heading": "Visible watermark API",
+          "description": "Draw a text or logo watermark on a JPEG, PNG or WebP at full resolution for no credits, alone or together with the invisible watermark in one request.",
+          "updated": "2026-12-10"
         },
         {
-          "slug": "integrations/n8n",
-          "file": "integrations/n8n.mdx",
-          "title": "n8n",
-          "description": "Add invisible watermarking and watermark detection to an n8n workflow with the Etchv community node. Add your API key, then build the workflow."
+          "slug": "api/documents",
+          "file": "api/documents.mdx",
+          "title": "PDFs",
+          "heading": "PDF watermarking API",
+          "description": "POST /watermarks/documents adds an invisible watermark to every PDF page. Text stays selectable and pages are not flattened. Up to 50 MB and 2,000 pages.",
+          "updated": "2026-12-10"
         },
         {
-          "slug": "integrations/make",
-          "file": "integrations/make.mdx",
-          "title": "Make",
-          "description": "Add invisible watermarking and watermark detection to a Make scenario. Connect your Etchv account, then add modules to submit jobs and collect results."
+          "slug": "api/docx-pptx",
+          "file": "api/docx-pptx.mdx",
+          "title": "Word and PowerPoint",
+          "heading": "Word and PowerPoint watermarking API",
+          "description": "Add an invisible watermark to Word and PowerPoint files with POST /watermarks/documents. Files stay editable. Up to 20 MB, billed per watermark unit.",
+          "updated": "2026-12-10"
+        },
+        {
+          "slug": "api/detect",
+          "file": "api/detect.mdx",
+          "title": "Detect",
+          "heading": "Watermark detection API",
+          "description": "POST /watermarks/images/detect reads the invisible watermark in an image and returns its watermark ID and confidence as JSON. Up to 95 MB; 1 credit a file.",
+          "updated": "2026-12-10"
+        },
+        {
+          "slug": "api/errors",
+          "file": "api/errors.mdx",
+          "title": "Errors and limits",
+          "heading": "API errors and limits",
+          "description": "Etchv API error reference: what each HTTP status means and what to do, rate-limit headers, image and batch limits, and how credits work when you retry.",
+          "updated": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "title": "Jobs and scale",
+      "pages": [
+        {
+          "slug": "api/async",
+          "file": "api/async.mdx",
+          "title": "Sync and async",
+          "heading": "Sync and async requests",
+          "description": "Wait for a watermarked file or submit a background job. Poll the status URL or use a webhook, and retry safely with an idempotency key at no extra charge.",
+          "updated": "2026-12-10"
+        },
+        {
+          "slug": "api/uploads",
+          "file": "api/uploads.mdx",
+          "title": "Large files",
+          "heading": "Large file uploads",
+          "description": "Upload a large file once to a signed URL, then pass its upload_id to any embed or detect endpoint. For files over 40 MB; detection takes up to 192 MB.",
+          "updated": "2026-12-10"
+        },
+        {
+          "slug": "api/batches",
+          "file": "api/batches.mdx",
+          "title": "Batches",
+          "heading": "Batch watermarking API",
+          "description": "Watermark up to 100 images, PDFs or Office files in one batch, each with its own data. Poll one status URL, then download each result or one zip.",
+          "updated": "2026-12-10"
+        },
+        {
+          "slug": "api/webhooks",
+          "file": "api/webhooks.mdx",
+          "title": "Webhooks",
+          "heading": "Webhooks",
+          "description": "Etchv sends a signed webhook when a job or batch finishes or a link is opened. Create an HTTPS endpoint, verify each signature, and redeliver events.",
+          "updated": "2026-12-10"
+        },
+        {
+          "slug": "api/gpu",
+          "file": "api/gpu.mdx",
+          "title": "GPU processing",
+          "heading": "GPU processing",
+          "description": "Run watermarking and watermark detection on a GPU with accelerator=gpu on Business and Enterprise plans. GPU jobs cost 3x credits; CPU is the default.",
+          "updated": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "title": "Files and sharing",
+      "pages": [
+        {
+          "slug": "api/assets",
+          "file": "api/assets.mdx",
+          "title": "Asset library",
+          "heading": "Asset library API",
+          "description": "Asset library API: list, download, rename and delete your original and watermarked files. Records stay until you delete them; managing them is free.",
+          "updated": "2026-12-10"
+        },
+        {
+          "slug": "api/links",
+          "file": "api/links.mdx",
+          "title": "Traceable links",
+          "heading": "Traceable links API",
+          "description": "Share one file so each recipient opens their own watermarked copy. Create, estimate, read and revoke links, and follow each open.",
+          "updated": "2026-12-10"
+        },
+        {
+          "slug": "storage",
+          "file": "storage/index.mdx",
+          "title": "Storage",
+          "heading": "Storage and retention",
+          "description": "Choose where watermarked files are stored: included Etchv storage or your own Amazon S3, Google Cloud Storage or Azure bucket, plus retention and deletion.",
+          "updated": "2026-12-10"
+        },
+        {
+          "slug": "storage/s3",
+          "file": "storage/s3.mdx",
+          "title": "Amazon S3",
+          "heading": "Amazon S3 storage",
+          "description": "Store watermarked files in your own Amazon S3 bucket. Create a limited cross-account IAM role, add the bucket as a destination, then test it.",
+          "updated": "2026-12-10"
+        },
+        {
+          "slug": "storage/gcs",
+          "file": "storage/gcs.mdx",
+          "title": "Google Cloud Storage",
+          "heading": "Google Cloud Storage",
+          "description": "Store watermarked files in your own Google Cloud Storage bucket. Grant Etchv access without a private key (recommended) or with a service account key.",
+          "updated": "2026-12-10"
+        },
+        {
+          "slug": "storage/azure",
+          "file": "storage/azure.mdx",
+          "title": "Azure Blob Storage",
+          "heading": "Azure Blob Storage",
+          "description": "Store watermarked files in your own Azure Blob Storage container. Create a scoped SAS token, connect and verify it, and renew access before it expires.",
+          "updated": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "title": "SDKs",
+      "pages": [
+        {
+          "slug": "sdks",
+          "file": "sdks/index.mdx",
+          "title": "Overview",
+          "heading": "Etchv SDKs",
+          "description": "Official Etchv SDKs for Python, Node.js, Go, Java, C# and Rust. Compare install commands and features, then watermark and detect files in a few lines.",
+          "updated": "2026-12-10"
+        },
+        {
+          "slug": "sdks/python",
+          "file": "sdks/python.mdx",
+          "title": "Python",
+          "heading": "Python SDK",
+          "description": "Install etchv-sdk with pip, then watermark images, PDFs and documents and detect watermarks from Python. Fully typed, with retries and polling built in.",
+          "updated": "2026-12-10"
+        },
+        {
+          "slug": "sdks/node",
+          "file": "sdks/node.mdx",
+          "title": "Node.js",
+          "heading": "Node.js SDK",
+          "description": "Install @etchv-labs/sdk with npm, then watermark images, PDFs and documents and detect watermarks from Node.js. TypeScript types; no runtime dependencies.",
+          "updated": "2026-12-10"
+        },
+        {
+          "slug": "sdks/go",
+          "file": "sdks/go.mdx",
+          "title": "Go",
+          "heading": "Go SDK",
+          "description": "Add the Etchv Go SDK with go get, then watermark images, PDFs and documents and detect watermarks. One client, safe to share across goroutines.",
+          "updated": "2026-12-10"
+        },
+        {
+          "slug": "sdks/java",
+          "file": "sdks/java.mdx",
+          "title": "Java",
+          "heading": "Java SDK",
+          "description": "Add the com.etchv:etchv-sdk dependency, then watermark images, PDFs and documents and detect watermarks from Java 21 or later. Gson is the only dependency.",
+          "updated": "2026-12-10"
+        },
+        {
+          "slug": "sdks/csharp",
+          "file": "sdks/csharp.mdx",
+          "title": "C#",
+          "heading": "C# SDK",
+          "description": "Watermark images, PDFs and documents and detect watermarks from C# on .NET 10. One thread-safe EtchvClient covers assets, async jobs and webhooks.",
+          "updated": "2026-12-10"
+        },
+        {
+          "slug": "sdks/rust",
+          "file": "sdks/rust.mdx",
+          "title": "Rust",
+          "heading": "Rust SDK",
+          "description": "Add the etchv crate with cargo, then watermark images, PDFs and documents and detect watermarks from Rust 1.88 or later. The client is blocking.",
+          "updated": "2026-12-10"
         }
       ]
     },
@@ -71,166 +256,70 @@
           "slug": "guides/traceable-links",
           "file": "guides/traceable-links.mdx",
           "title": "Traceable copies",
-          "description": "Send each recipient their own watermarked copy of a file from one link. Recipients confirm their email to download, and detection names whose copy leaked."
-        },
-        {
-          "slug": "guides/cloudinary",
-          "file": "guides/cloudinary.mdx",
-          "title": "Cloudinary",
-          "description": "Watermark Cloudinary uploads automatically. An open-source service receives each upload notification, watermarks the image and stores the copy back."
+          "heading": "Send each recipient their own watermarked copy",
+          "description": "Send each recipient their own watermarked copy of a file from one link. Recipients confirm their email to download, and detection names whose copy leaked.",
+          "updated": "2026-12-10"
         },
         {
           "slug": "guides/content-credentials",
           "file": "guides/content-credentials.mdx",
           "title": "Content Credentials",
-          "description": "Sign images with Content Credentials that name Etchv's watermark as a soft binding, and recover a copy's manifest from its watermark through the public C2PA resolver."
+          "heading": "Recover Content Credentials from a watermark",
+          "description": "Recover a copy's C2PA manifest from its Etchv watermark through the public soft-binding resolver. Signing new files is coming soon.",
+          "updated": "2026-12-10"
         }
       ]
     },
     {
-      "title": "API reference",
+      "title": "Integrations",
       "pages": [
         {
-          "slug": "api/async",
-          "file": "api/async.mdx",
-          "title": "Sync and async",
-          "description": "Watermark files synchronously or asynchronously with the Etchv API. Wait for a result or submit a background job, then poll, use webhooks or retry safely."
+          "slug": "integrations",
+          "file": "integrations/index.mdx",
+          "title": "Overview",
+          "heading": "Automate watermarking with Zapier, n8n and Make",
+          "description": "Connect Zapier, n8n or Make to Etchv. Each connector embeds or detects invisible watermarks and collects results. Early access is by invitation.",
+          "updated": "2026-12-10"
         },
         {
-          "slug": "api/uploads",
-          "file": "api/uploads.mdx",
-          "title": "Large files",
-          "description": "Upload large files to Etchv once with a signed URL, then watermark them or detect watermarks in delivered files up to 192 MB by upload ID."
+          "slug": "integrations/zapier",
+          "file": "integrations/zapier.mdx",
+          "title": "Zapier",
+          "heading": "Zapier integration",
+          "description": "Add invisible watermarking and watermark detection to a Zap. Connect your Etchv account, watermark a file and see how files and retries work.",
+          "updated": "2026-12-10"
         },
         {
-          "slug": "api/batches",
-          "file": "api/batches.mdx",
-          "title": "Batches",
-          "description": "Bulk watermarking API: watermark up to 100 images, PDFs or documents in one batch, each with its own data, then download each result or one zip."
+          "slug": "integrations/n8n",
+          "file": "integrations/n8n.mdx",
+          "title": "n8n",
+          "heading": "n8n community node",
+          "description": "Add invisible watermarking and watermark detection to an n8n workflow with the Etchv community node. Add your API key, then build the workflow.",
+          "updated": "2026-12-10"
         },
         {
-          "slug": "api/links",
-          "file": "api/links.mdx",
-          "title": "Traceable links",
-          "description": "Traceable links API: share one file so each recipient opens their own watermarked copy. Create, estimate, read and revoke links, and follow each open."
+          "slug": "integrations/make",
+          "file": "integrations/make.mdx",
+          "title": "Make",
+          "heading": "Make integration",
+          "description": "Add invisible watermarking and watermark detection to a Make scenario. Connect your Etchv account, then add modules to submit jobs and collect results.",
+          "updated": "2026-12-10"
         },
         {
-          "slug": "api/webhooks",
-          "file": "api/webhooks.mdx",
-          "title": "Webhooks",
-          "description": "Etchv watermarking webhooks send signed events when a job finishes. Create an HTTPS endpoint, verify each delivery, and inspect or redeliver events."
+          "slug": "guides/cloudinary",
+          "file": "guides/cloudinary.mdx",
+          "title": "Cloudinary",
+          "heading": "Watermark Cloudinary uploads automatically",
+          "description": "Watermark Cloudinary uploads automatically. An open-source service receives each upload notification, watermarks the image and stores the copy back.",
+          "updated": "2026-12-10"
         },
         {
-          "slug": "api/gpu",
-          "file": "api/gpu.mdx",
-          "title": "GPU processing",
-          "description": "Run watermarking and watermark detection on a GPU with accelerator=gpu on Business and Enterprise plans. GPU jobs cost 3x credits; CPU is the default."
-        },
-        {
-          "slug": "api/embed",
-          "file": "api/embed.mdx",
-          "title": "Embed an image",
-          "description": "Image watermarking API reference: embed an invisible watermark in an image, keep its original format, and save the watermark ID from the response."
-        },
-        {
-          "slug": "api/visible",
-          "file": "api/visible.mdx",
-          "title": "Visible watermarks",
-          "description": "Draw a visible watermark, text or a logo, onto an image at full resolution, alone or together with the invisible watermark in one request."
-        },
-        {
-          "slug": "api/detect",
-          "file": "api/detect.mdx",
-          "title": "Detect a watermark",
-          "description": "Detect watermark API reference: send an image, read the watermark Etchv finds, and match its watermark ID to your records. Up to 95 MB and 40 MP."
-        },
-        {
-          "slug": "api/documents",
-          "file": "api/documents.mdx",
-          "title": "PDF watermarking",
-          "description": "PDF watermarking API reference: watermark PDF pages while keeping text selectable and vector content intact. Pages are not flattened. Up to 50 MB and 2,000 pages."
-        },
-        {
-          "slug": "api/assets",
-          "file": "api/assets.mdx",
-          "title": "Asset library",
-          "description": "Asset library API: list, download, rename and delete your original and watermarked files. Records stay until you delete them; managing them is free."
-        },
-        {
-          "slug": "api/errors",
-          "file": "api/errors.mdx",
-          "title": "Errors and limits",
-          "description": "Etchv watermarking API errors and limits: HTTP status codes, rate limits, image upload limits, how credits work when you retry, and service status."
-        }
-      ]
-    },
-    {
-      "title": "Storage",
-      "pages": [
-        {
-          "slug": "storage",
-          "file": "storage/index.mdx",
-          "title": "Choose your storage",
-          "description": "Choose where watermarked files are stored: included Etchv storage or your own Amazon S3, Google Cloud Storage or Azure bucket, plus retention and deletion."
-        },
-        {
-          "slug": "storage/s3",
-          "file": "storage/s3.mdx",
-          "title": "Amazon S3",
-          "description": "Store watermarked files in your own Amazon S3 bucket. Create a limited cross-account IAM role, add the bucket as a destination, then test it."
-        },
-        {
-          "slug": "storage/gcs",
-          "file": "storage/gcs.mdx",
-          "title": "Google Cloud Storage",
-          "description": "Store watermarked files in your own Google Cloud Storage bucket. Grant Etchv access without a private key (recommended) or with a service account key."
-        },
-        {
-          "slug": "storage/azure",
-          "file": "storage/azure.mdx",
-          "title": "Azure Blob Storage",
-          "description": "Store watermarked files in your own Azure Blob Storage container. Create a scoped SAS token, connect and verify it, and renew access before it expires."
-        }
-      ]
-    },
-    {
-      "title": "SDKs",
-      "pages": [
-        {
-          "slug": "sdks/node",
-          "file": "sdks/node.mdx",
-          "title": "Node.js",
-          "description": "Node.js watermarking SDK for Etchv. Watermark images, PDFs and documents, detect watermarks, and manage assets from your server. TypeScript types included."
-        },
-        {
-          "slug": "sdks/python",
-          "file": "sdks/python.mdx",
-          "title": "Python",
-          "description": "Python watermarking SDK for Etchv. Watermark images, PDFs and documents, detect watermarks, and manage assets with a fully typed client. Install with pip."
-        },
-        {
-          "slug": "sdks/go",
-          "file": "sdks/go.mdx",
-          "title": "Go",
-          "description": "Go watermarking SDK for Etchv. Watermark images, PDFs and documents, detect watermarks, and handle assets, async jobs and webhooks from your Go service."
-        },
-        {
-          "slug": "sdks/rust",
-          "file": "sdks/rust.mdx",
-          "title": "Rust",
-          "description": "Rust watermarking SDK for Etchv. Watermark images, PDFs and documents, detect watermarks, and handle assets, async jobs and webhooks from your Rust code."
-        },
-        {
-          "slug": "sdks/csharp",
-          "file": "sdks/csharp.mdx",
-          "title": "C#",
-          "description": "C# and .NET watermarking SDK for Etchv. Watermark images, PDFs and documents, detect watermarks, and handle assets, async jobs and webhooks in .NET."
-        },
-        {
-          "slug": "sdks/java",
-          "file": "sdks/java.mdx",
-          "title": "Java",
-          "description": "Java watermarking SDK for Etchv. Watermark images, PDFs and documents, detect watermarks, and handle assets, async jobs and webhooks from your Java app."
+          "slug": "mcp",
+          "file": "mcp.mdx",
+          "title": "MCP server",
+          "heading": "MCP server for AI assistants",
+          "description": "Use the Etchv MCP server to watermark files, detect watermarks and manage assets from your AI assistant. It runs locally over stdio with your API key.",
+          "updated": "2026-12-10"
         }
       ]
     }

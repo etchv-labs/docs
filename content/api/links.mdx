@@ -1,47 +1,8 @@
-Share one file from your asset library with a traceable link. Each recipient
-confirms their email and downloads their own copy, watermarked with the link and
-their address. If a copy turns up somewhere it shouldn't,
-[detection](/docs/api/detect) names the recipient it was made for.
-
 <Facts>
   <Fact label="Recipients">Up to 100 per link</Fact>
-  <Fact label="Expiry">Up to 30 days by default · up to 1 year</Fact>
+  <Fact label="Expiry">30 days default · 1 year max</Fact>
   <Fact label="Credits">One embed per copy</Fact>
 </Facts>
-
-## How a link works
-
-You create a link from a source asset, the original of a file you have
-[watermarked](/docs/api/embed) or uploaded, and send its `url` to your
-recipients yourself. Etchv does not send the link to your recipients.
-
-A recipient opens the `url`, enters their email and types the 8-digit code
-Etchv sends to it. Only then can they download their copy. The page gives the
-same answers for every address, so it never tells anyone who the link was
-shared with.
-
-Each copy is an ordinary embed of the source with this `data`:
-
-```json
-{"link_id": "lnk_5d0c2b7e9a4f4e1c8b3a6d2f0e9c7a51", "recipient": "alex@example.com"}
-```
-
-It is saved in your [asset library](/docs/api/assets) with the same pair as
-its metadata and the source as its parent.
-
-A link names who may open it in one of two ways:
-
-| Field | Who may open the link |
-| --- | --- |
-| `recipients` | Only these email addresses, up to 100 |
-| `allowed_domains` | Anyone with an email address at exactly one of these domains, up to 10 domains and 100 recipients. Subdomains are not included |
-
-Use a key with `links:write` to create and revoke links, and `links:read` to
-read them. [Deleting a link](/docs/api/links#delete-a-link) or
-[removing a recipient](/docs/api/links#remove-a-recipient) also deletes copies
-from your asset library, so it takes `assets:delete` too, and the owner or
-admin role. In the dashboard, open an original in [Assets](/dashboard/assets)
-and choose **Share traceable copies**.
 
 ## Create a link
 
@@ -63,38 +24,53 @@ curl --fail-with-body https://api.etchv.com/links \
 | --- | --- |
 | `asset_id` | A source asset (`kind` `source`). Use the `X-Source-Asset-ID` of an embed, or [list assets](/docs/api/assets#list-assets) with `kind=source` |
 | `name` | Up to 200 characters. Recipients see it on the page they open |
-| `recipients` | Recipients' email addresses. Give this or `allowed_domains` |
-| `allowed_domains` | Email domains, such as `example.com`, whose addresses may open the link. Each must match exactly |
-| `expires_at` | An ISO 8601 time with a time zone. Default 30 days from now, or the source file's expiry if that is sooner. At least five minutes away, at most a year, and no later than the source file's expiry |
-| `prepare` | When copies are made: `on_create` or `on_open`. See [When copies are made](#when-copies-are-made) |
+| `recipients` | Only these email addresses may open the link, up to 100. Give this or `allowed_domains` |
+| `allowed_domains` | Anyone with an email address at exactly one of these domains, such as `example.com`, may open the link. Up to 10 domains and 100 recipients. Subdomains are not included |
+| `expires_at` | An ISO 8601 time with a time zone, from five minutes to a year away and no later than the source file's expiry. Default 30 days from now, or that expiry if sooner |
+| `prepare` | `on_create` or `on_open`. See [When copies are made](#when-copies-are-made) |
 | `download_limit` | Downloads allowed per recipient, 1 to 100. Default unlimited |
 | `webhook_id` | A [webhook endpoint](/docs/api/webhooks) that receives `link.opened` and `link.locked` events |
 
-The response is `201` with the [link](#read-a-link). Etchv first checks that
-your workspace has the credits for every listed recipient's copy, or for one
-copy for a domain link. If not, it returns `402`, and no link exists. Its
-`detail` has `code` `insufficient_credits`, `estimated_credits` and
-`available_credits`.
+Returns `201` with the [link](#read-a-link). Send its `url` to your
+recipients yourself: Etchv does not send it.
 
-An `Idempotency-Key` of 8 to 128 letters, digits, hyphens or underscores is
-optional. A retry with the same key and body returns the same link with `200`;
-the same key with a different body returns `409`.
+An [`Idempotency-Key`](/docs/api/async#retry-safely) is optional. A retry with the same key and body returns the same link with `200`.
 
 | Status | Meaning |
 | --- | --- |
 | `400` | The `Idempotency-Key` is invalid |
-| `402` | Not enough credits, or no active plan or trial |
+| `402` | No active plan or trial, or not enough credits for every listed recipient's copy (one copy for a domain link). `detail` has `code` `insufficient_credits`, `estimated_credits` and `available_credits` |
 | `404` | The asset was not found, or the webhook endpoint was not found or is disabled |
 | `409` | The `Idempotency-Key` was used for a different link, or the asset's size is unknown; watermark the file again to share it |
 | `410` | The source file expired; watermark the file again to share it |
 | `422` | A field is invalid, the asset is not a source, or both or neither of `recipients` and `allowed_domains` were given |
 
+Use a key with `links:write` to create and revoke links, and `links:read` to
+read them. In the dashboard, open an original in [Assets](/dashboard/assets)
+and choose **Share traceable copies**.
+
+## How a link works
+
+A recipient opens the `url`, enters their email and types the 8-digit code
+Etchv sends to it, then downloads their copy. The page gives the
+same answers for every address, so it never tells anyone who the link was
+shared with.
+
+Each copy is an ordinary embed of the source, the original of a file you have
+[watermarked](/docs/api/embed) or uploaded, with this `data`:
+
+```json
+{"link_id": "lnk_5d0c2b7e9a4f4e1c8b3a6d2f0e9c7a51", "recipient": "alex@example.com"}
+```
+
+It is saved in your [asset library](/docs/api/assets) with the same pair as
+its metadata and the source as its parent.
+
 ## Estimate the credits
 
 <Endpoint method="POST" path="/links/estimate" />
 
-Takes the same body as creating a link, runs the same checks and creates
-nothing. Use it to show the cost before you create the link.
+Takes the same body as creating a link, runs the same checks and creates nothing.
 
 ```json
 {
@@ -109,31 +85,23 @@ nothing. Use it to show the cost before you create the link.
 }
 ```
 
-`estimated_credits` is `null` for a domain link, because nobody knows yet how
-many people will open it. `latest_expires_at` is the latest `expires_at` this
+`estimated_credits` is `null` for a domain link, because nobody knows yet who
+will open it. `latest_expires_at` is the latest `expires_at` this
 link could have.
 
 ## When copies are made
 
-| `prepare` | Copies are made | Default for |
-| --- | --- | --- |
-| `on_open` | When each recipient first opens the link | Images, PDFs of up to 5 pages, DOCX and PPTX. Always for `allowed_domains` |
-| `on_create` | All at once, as a [batch](/docs/api/batches), when the link is created | PDFs over 5 pages |
+| `prepare` | Copies are made | Default for | Credits |
+| --- | --- | --- | --- |
+| `on_open` | When each recipient first opens the link | Images, PDFs of up to 5 pages, DOCX and PPTX. Always for `allowed_domains` | Nothing is held: each copy needs credits when its recipient opens the link. With too few, that recipient gets no copy |
+| `on_create` | All at once, as a [batch](/docs/api/batches) named by `batch_id`, when the link is created | PDFs over 5 pages | The batch holds the copies' credits when the link is created |
 
 An `on_open` copy is made while the recipient waits on the page. If it isn't
-ready right away, Etchv also emails the recipient when it is. Long files
-default to `on_create`, so their copies are made in advance.
-`batch_id` names the batch making them.
+ready right away, Etchv also emails the recipient when it is.
 
 A copy costs the same credits as embedding the source yourself, at
 `credits_per_copy`, and is charged only when it is made. A copy that fails is
-refunded. A recipient who never opens an `on_open` link costs nothing.
-
-An `on_create` link's batch holds its copies' credits when the link is
-created. An `on_open` link's check holds nothing: each copy needs credits when
-its recipient opens the link, and a domain link is checked for one copy only,
-so keep enough credits until your recipients have opened it. While the
-workspace has too few, a recipient who opens the link gets no copy.
+refunded.
 
 ## Read a link
 
@@ -149,21 +117,21 @@ workspace has too few, a recipient who opens the link gets no copy.
   "status": "active",
   "prepare": "on_open",
   "allowed_domains": [],
-  "expires_at": "2026-11-26T14:02:00+00:00",
+  "expires_at": "2026-11-26T14:02:00.000000Z",
   "download_limit": null,
   "recipient_count": 2,
   "credits_per_copy": 4,
   "estimated_credits": 8,
   "batch_id": null,
   "webhook_id": null,
-  "created_at": "2026-10-27T14:02:00+00:00",
+  "created_at": "2026-10-27T14:02:00.000000Z",
   "revoked_at": null,
   "recipients": [
     {
       "email": "alex@example.com",
       "status": "opened",
-      "opened_at": "2026-10-27T15:10:41+00:00",
-      "last_opened_at": "2026-10-27T15:10:41+00:00",
+      "opened_at": "2026-10-27T15:10:41.000000Z",
+      "last_opened_at": "2026-10-27T15:10:41.000000Z",
       "open_count": 1,
       "download_count": 1,
       "copy": {"status": "ready", "asset_id": "ast_…", "error_code": null}
@@ -199,11 +167,6 @@ Newest first, without `recipients`. `limit` is 1 to 50 (default 20). Pass
 `next_cursor` from one page as `before` to get the next; it is `null` on the
 last page. A `before` that names no link of yours returns `404`.
 
-```sh
-curl --fail-with-body "https://api.etchv.com/links?limit=20" \
-  -H "X-API-Key: $ETCHV_API_KEY"
-```
-
 ## List opens and downloads
 
 <Endpoint method="GET" path="/links/{link_id}/events" />
@@ -219,60 +182,30 @@ Newest first, with `limit` 1 to 100 (default 50). Pass `next_cursor` as
 | `asset_id` | For `downloaded`: the copy downloaded |
 | `created_at` | When it happened |
 
-## Revoke a link
+## End a link or remove a recipient
 
-<Endpoint method="POST" path="/links/{link_id}/revoke" />
+<span id="revoke-a-link" /><span id="delete-a-link" /><span id="remove-a-recipient" />
 
-```sh
-curl --fail-with-body -X POST "https://api.etchv.com/links/$LINK_ID/revoke" \
-  -H "X-API-Key: $ETCHV_API_KEY"
-```
+| Action | Stops | Deletes |
+| --- | --- | --- |
+| Revoke: `POST /links/{link_id}/revoke` | New opens and downloads, at once. `on_create` copies not yet queued are canceled and not charged; queued ones finish | Nothing. Revoking again returns the link |
+| Delete: `DELETE /links/{link_id}` | As on a revoke | The link and every recipient's opens, downloads and copy. Returns `204`, also when repeated. The link's `Idempotency-Key` can't create it again |
+| Remove a recipient: `DELETE /links/{link_id}/recipients/{recipient_id}` | Their access, on a domain link too. A copy not started isn't charged | Their opens, downloads and copy, for example on an erasure request. Returns the link without them |
 
-New opens and downloads stop at once. `on_create` copies that haven't been
-queued yet are canceled and not charged; copies already queued finish. Copies
-already downloaded keep their watermark. Revoking again returns the link.
+A delete or a removal can't be undone, and [detection](/docs/api/links#find-who-a-copy-was-made-for)
+no longer names the deleted recipients. A copy already being made finishes and
+is then deleted. Copies already downloaded keep their watermark.
 
-## Delete a link
-
-<Endpoint method="DELETE" path="/links/{link_id}" />
-
-```sh
-curl --fail-with-body -X DELETE "https://api.etchv.com/links/$LINK_ID" \
-  -H "X-API-Key: $ETCHV_API_KEY"
-```
-
-Returns `204`. The link stops at once, as on a revoke, and is deleted with
-every recipient's opens, downloads and copy. A copy already being made
-finishes and is then deleted. Copies already downloaded keep their watermark,
-but [detection](/docs/api/links#find-who-a-copy-was-made-for) no longer names
-who received them. This can't be undone, and the link's `Idempotency-Key`
-can't create it again. Deleting again also returns `204`.
-
-## Remove a recipient
-
-<Endpoint method="DELETE" path="/links/{link_id}/recipients/{recipient_id}" />
-
-```sh
-curl --fail-with-body -X DELETE \
-  "https://api.etchv.com/links/$LINK_ID/recipients/$RECIPIENT_ID" \
-  -H "X-API-Key: $ETCHV_API_KEY"
-```
-
-Deletes one recipient's opens, downloads and copy, for example when they ask
-you to erase their data, and returns the link without them. They can no longer
-open the link, on a domain link too. A copy not started yet isn't charged; one
-already preparing finishes and is then deleted. Detection no longer names
-them. This can't be undone.
+Deleting a link and removing a recipient take `assets:delete` as well as `links:write`, and the owner or admin role. Revoking takes `links:write` only.
 
 ## Webhook events
 
-Give `webhook_id` when creating a link to receive its events at a
-[webhook endpoint](/docs/api/webhooks), signed and retried like job events.
+Link events go to the link's `webhook_id`, signed and retried like
+[job events](/docs/api/webhooks).
 
-| Event | Sent |
-| --- | --- |
-| `link.opened` | Each time a recipient opens the link. `first_open` is `true` for their first |
-| `link.locked` | Once, when the link stops taking codes until the next UTC day after too many wrong codes |
+`link.opened` is sent each time a recipient opens the link; `first_open` is
+`true` for their first. `link.locked` is sent once, when the link stops taking
+codes until the next UTC day after too many wrong codes.
 
 ```json
 {
@@ -300,3 +233,14 @@ For `link.locked`, `data` has `link_id`, `name`, `asset_id`, `locked_until` and
 [Detect](/docs/api/detect) the file with a key that has `watermarks:detect`
 and `links:read`. When the watermark is on one of your links' copies, the
 response's `copy` names the link, the recipient and when they first opened it.
+
+## Next steps
+
+<Cards>
+  <Card href="/docs/guides/traceable-links" title="Traceable copies guide">
+    Share a file and trace a copy.
+  </Card>
+  <Card href="/docs/api/webhooks" title="Webhooks">
+    Verify each signed event.
+  </Card>
+</Cards>

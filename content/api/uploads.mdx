@@ -1,8 +1,3 @@
-Send large files to Etchv in two steps: upload the file once to a signed URL,
-then pass its `upload_id` to any watermarking or detection endpoint instead of
-the file. Use this for files over 40 MB, and to check delivered files larger
-than a single request can carry. The SDKs do it for you.
-
 <Facts>
   <Fact label="Upload host">uploads.etchv.com</Fact>
   <Fact label="Upload URL">Valid 6 hours</Fact>
@@ -10,6 +5,8 @@ than a single request can carry. The SDKs do it for you.
 </Facts>
 
 ## Create an upload
+
+<Endpoint method="POST" path="/uploads" />
 
 Declare what the file is for and its exact size in bytes. Use a key with
 `watermarks:embed` for `image` or `document`, and `watermarks:detect`
@@ -104,10 +101,16 @@ A file the API cannot use, such as an unsupported format, rejects the upload
 with the same error a direct upload would get. Refusals you can retry, such as
 your plan's concurrency limit or credits, leave the upload ready to use again.
 
-## SDKs
+## <span id="sdks" />Next steps
 
-Every SDK sends files over 40 MB through an upload automatically, retries with
-the same upload and waits for large detection jobs. Each also has an explicit
-upload method. See [Node.js](/docs/sdks/node), [Python](/docs/sdks/python),
-[Go](/docs/sdks/go), [Rust](/docs/sdks/rust), [C#](/docs/sdks/csharp) and
-[Java](/docs/sdks/java).
+<Cards>
+  <Card href="/docs/sdks" title="SDKs">
+    Every SDK sends files over 40 MB through an upload automatically, retries with the same upload and waits for large detection jobs. Each also has an explicit upload method.
+  </Card>
+  <Card href="/docs/api/batches" title="Batches">
+    Upload up to 100 files to signed URLs and watermark them as one batch.
+  </Card>
+  <Card href="/docs/api/async" title="Sync and async">
+    Submit the request as a background job, then poll or use a webhook.
+  </Card>
+</Cards>

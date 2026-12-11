@@ -9,15 +9,17 @@
 
 ## How it works
 
-1. **Embed:** send a file and a JSON reference, such as your delivery ID.
-2. **Keep:** save the returned watermark ID with your original record.
-3. **Detect:** send a copy you found. Etchv reads its watermark, and you look up
-   the watermark ID in your records.
+<Figure src="/images/docs/how-etchv-works.svg" alt="Three stages: embed a watermark in a file, keep the returned watermark ID with your record, detect it in a copy you find." width={720} height={196} caption="Detection returns the watermark ID, not your original record, so the ID you keep is how you match a copy." />
 
-Your watermark ID is a SHA-256 digest of your JSON. A digest is a fixed-length
-fingerprint of the data. Etchv hides the watermark in images. A
-PDF page carries a short token that points to the file's unique forensic watermark ID. Detection recovers the watermark,
-not your original record.
+- **Embed:** send a file and a JSON reference, such as your delivery ID.
+- **Keep:** save the returned watermark ID with your original record.
+- **Detect:** send a copy you found. Etchv reads its watermark, and you look up
+  the watermark ID in your records.
+
+Your watermark ID is a SHA-256 digest (a fixed-length fingerprint) of your JSON.
+Etchv hides the watermark in images. A PDF page carries a short token that points
+to the file's unique forensic watermark ID. Detection recovers the watermark,
+[not your original record](/docs/api/detect#interpret-the-result).
 
 Editing or recompressing a file can affect recovery, so test your workflow. A
 match identifies a copy, not who shared it.
@@ -26,8 +28,9 @@ match identifies a copy, not who shared it.
 
 | Build with | Start here |
 | --- | --- |
-| HTTP API | [Images](/docs/api/embed) · [PDFs](/docs/api/documents) |
-| Official SDKs | [Node.js](/docs/sdks/node) · [Python](/docs/sdks/python) · [Go](/docs/sdks/go) · [Rust](/docs/sdks/rust) · [C#](/docs/sdks/csharp) · [Java](/docs/sdks/java) |
+| HTTP API | [Images](/docs/api/embed) · [PDFs](/docs/api/documents) · [Word and PowerPoint](/docs/api/docx-pptx) · [Detect](/docs/api/detect) |
+| Many or large files | [Batches](/docs/api/batches) · [Large files](/docs/api/uploads) |
+| Official SDKs | [All SDKs](/docs/sdks) · [Node.js](/docs/sdks/node) · [Python](/docs/sdks/python) · [Go](/docs/sdks/go) · [Rust](/docs/sdks/rust) · [C#](/docs/sdks/csharp) · [Java](/docs/sdks/java) |
 | AI assistant | [Local MCP server](/docs/mcp) |
 | Automation | [Zapier, n8n and Make](/docs/integrations) · early access |
 
@@ -40,14 +43,14 @@ https://api.etchv.com
 Call from your server with a scoped [API key](/docs/authentication).
 Choose [sync or async](/docs/api/async); use [webhooks](/docs/api/webhooks) for completion events.
 
-## Keep your files connected
+## <span id="keep-your-files-connected" />Next steps
 
 <Cards>
   <Card href="/docs/api/assets" title="Manage assets">
     Originals, watermarked files and editable records.
   </Card>
   <Card href="/docs/storage" title="Choose storage">
-    Included storage for up to a year, or your S3, GCS or Azure bucket.
+    Included storage for up to a year, or your own cloud bucket.
   </Card>
   <Card href="/docs/api/gpu" title="Use GPU processing">
     Optional acceleration on Business and Enterprise.

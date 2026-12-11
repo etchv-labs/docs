@@ -1,5 +1,8 @@
+## Before you start
+
 You need an image and an [Etchv account](/signup) with credits.
-The free trial includes 200 credits for seven days.
+The free trial includes 200 credits for seven days. The commands below use curl
+and run in any terminal.
 
 ## Set your API key
 
@@ -14,10 +17,6 @@ export ETCHV_API_KEY="YOUR_API_KEY"
 
 Replace `photo.jpg` with your image. Use a unique reference for this delivery.
 
-Also send an idempotency key. This is a value you choose for one operation. If a
-network error makes you retry, send the same request with the same key, and Etchv
-will not run the work twice. Use a new key for each new operation. [Retry safely](/docs/api/async#retry-safely).
-
 ```sh
 curl --fail-with-body https://api.etchv.com/watermarks/images \
   -H "X-API-Key: $ETCHV_API_KEY" \
@@ -26,6 +25,9 @@ curl --fail-with-body https://api.etchv.com/watermarks/images \
   --form-string 'data={"delivery":"partner-42-preview"}' \
   -D response-headers.txt --output response-body
 ```
+
+The `Idempotency-Key` header makes a retry safe: [send the same request with the same key](/docs/api/async#retry-safely)
+and Etchv will not run the work twice. Use a new key for each new operation.
 
 Check the status in `response-headers.txt`:
 
@@ -37,7 +39,9 @@ Check the status in `response-headers.txt`:
 
 Save the watermark ID from `X-Watermark-ID` with your delivery record. Keep
 `X-Request-ID` to recover the request or to contact support. Save the returned
-bytes as they are. Re-encoding the file can affect recovery.
+bytes as they are: re-encoding the file can affect recovery.
+
+<Figure src="/images/docs/image-original-watermarked-difference.webp" alt="An original photo and its watermarked copy look identical; the difference, brightened 40 times, is faint speckle on black." width={720} height={192} caption="The watermark changes pixels too slightly to see. The third panel shows every changed pixel, brightened 40 times." />
 
 ## Detect the watermark
 
@@ -47,11 +51,24 @@ curl --fail-with-body https://api.etchv.com/watermarks/images/detect \
   -F 'file=@photo-watermarked.jpg'
 ```
 
-Compare `watermark_id` with the watermark ID you saved. The response also includes
-`watermarked` and `confidence`. If no watermark is found, `watermark_id` is null.
-[Interpret detection results](/docs/api/detect#interpret-the-result).
+The response is JSON:
 
-## Build it into your application
+```json
+{
+  "units": [
+    { "index": 0, "watermarked": true, "confidence": 0.98, "watermark_id": "9f2c…" }
+  ],
+  "watermarked": true,
+  "confidence": 0.98,
+  "watermark_id": "9f2c…"
+}
+```
+
+Compare `watermark_id` with the watermark ID you saved. If no watermark is found,
+`watermark_id` is null. `confidence` is how certain the read was, from 0 to 1, and
+`units` holds one entry for each frame or page. [Interpret detection results](/docs/api/detect#interpret-the-result).
+
+## <span id="build-it-into-your-application" /><span id="find-your-files-again" /><span id="prefer-an-asynchronous-request" />Next steps
 
 <Cards>
   <Card href="/docs/sdks/node" title="Use an SDK">
@@ -60,16 +77,10 @@ Compare `watermark_id` with the watermark ID you saved. The response also includ
   <Card href="/docs/api/embed" title="Explore request options">
     Formats, GPU processing and custom storage.
   </Card>
+  <Card href="/docs/api/assets" title="Find your files again">
+    Use `X-Asset-ID` and `X-Source-Asset-ID` to find the output and original in the asset library.
+  </Card>
+  <Card href="/docs/api/async" title="Send an asynchronous request">
+    Add `/async` to the end of the embedding endpoint, then collect the result later or ask for a webhook.
+  </Card>
 </Cards>
-
-## Find your files again
-
-Use `X-Asset-ID` and `X-Source-Asset-ID` to find the output and original in the
-[asset library](/docs/api/assets). Etchv keeps files for 30 days on the trial and
-up to a year on a paid plan. Records stay until you delete them.
-
-## Prefer an asynchronous request?
-
-Add `/async` to the end of the embedding endpoint. Send the same fields. Then
-collect the result later, or ask for a webhook (a message Etchv sends to your
-server when the job finishes). [Sync and async guide](/docs/api/async).

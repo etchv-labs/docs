@@ -1,5 +1,3 @@
-Add watermarking or detection to Zapier, n8n or Make workflows.
-
 <Callout title="Early access">
 Connectors are available by invitation only. They are not listed in public app directories. [Contact us](mailto:hello@etchv.com) to join, or use the [HTTP API](/docs/quickstart) now.
 </Callout>
@@ -23,16 +21,16 @@ The connectors are open source, under the MIT license: [etchv-labs/integrations]
 | API key | `watermarks:embed`, `watermarks:detect` and/or `assets:read`, saved in the platform’s credential store |
 | File | Image or document. Platform limits may be lower than [API limits](/docs/api/errors) |
 | Reference data · embedding | Non-empty JSON, such as `{"asset":"142","delivery":"partner-a"}` |
-| [Idempotency key](/docs/api/async#retry-safely) | A value you choose so a retry isn't run twice. Keep it the same for one event and operation, such as `approved_asset_142_embed` |
+| [Idempotency key](/docs/api/async#retry-safely) | Keep it the same for one event and operation, such as `approved_asset_142_embed` |
 
 Connection checks use no credits. Keep the original reference record. Detection returns its watermark ID, not the JSON.
 
 ## What a workflow does
 
-1. **Submit:** Save `request_id`, `status_url` and `result_url` from the receipt.
-2. **Wait:** Check the status about once a minute while it is `queued`, `running` or `retrying`.
-3. **Collect:** On `succeeded`, download the file or read the detection JSON.
-4. **Handle failure:** On `failed`, record `request_id` and `error_code`. Do not create a new job automatically.
+- **Submit:** Save `request_id`, `status_url` and `result_url` from the receipt.
+- **Wait:** Check the status about once a minute while it is `queued`, `running` or `retrying`.
+- **Collect:** On `succeeded`, download the file or read the detection JSON.
+- **Handle failure:** On `failed`, record `request_id` and `error_code`. Do not create a new job automatically.
 
 Image and PDF jobs must finish processing within 30 minutes, so give your workflow 35 minutes. Collect results within 24 hours, or use the [asset library](/docs/api/assets) for kept files.
 
@@ -40,4 +38,11 @@ Image and PDF jobs must finish processing within 30 minutes, so give your workfl
 After a timeout, send the same file, data and options again with the original key. Etchv returns the same job and does not reserve credits again. If any input changed, you get `409`.
 </Callout>
 
-A completed detection with `watermarked: false` still uses credits. See [billing](/docs/billing) and [job handling](/docs/api/async).
+A completed detection with `watermarked: false` still uses credits.
+
+## Next steps
+
+<Cards>
+  <Card href="/docs/billing" title="Plans and credits">What each operation costs.</Card>
+  <Card href="/docs/api/async" title="Sync and async requests">Job statuses, polling and safe retries.</Card>
+</Cards>

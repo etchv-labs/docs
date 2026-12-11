@@ -1,0 +1,64 @@
+## Install
+
+| Language | Requires | Install |
+| --- | --- | --- |
+| [Python](/docs/sdks/python) | Python 3.14 | `pip install etchv-sdk` |
+| [Node.js](/docs/sdks/node) | Node.js 22.12 or later | `npm install @etchv-labs/sdk` |
+| [Go](/docs/sdks/go) | Go 1.25 or later | `go get github.com/etchv-labs/go-sdk/v2@v2.0.0` |
+| [Java](/docs/sdks/java) | Java 21 or later | Maven or Gradle: `com.etchv:etchv-sdk:2.0.0` |
+| [C#](/docs/sdks/csharp) | .NET 10 | Tagged source on GitHub; there is no official NuGet package |
+| [Rust](/docs/sdks/rust) | Rust 1.88 or later | `cargo add etchv serde_json` |
+
+Every SDK is MIT licensed. Set `ETCHV_API_KEY` on your server, then follow the first program on your language's page.
+
+## Features
+
+All six SDKs cover the same API. Regular methods wait for the result; submit methods return a receipt and do not poll. Every SDK includes:
+
+- Watermarking and detection for images and documents
+- [Async jobs](/docs/api/async)
+- [Large files](/docs/api/uploads) over 40 MB, uploaded automatically
+- [Batch](/docs/api/batches) helpers
+- [Asset library](/docs/api/assets), [traceable links](/docs/api/links) and [storage](/docs/storage) delivery
+
+They differ in how calls run and in what the webhook helper returns:
+
+| Language | Calls | [Webhook](/docs/api/webhooks#verify-every-delivery) signature helper returns |
+| --- | --- | --- |
+| Python | Blocking | Event |
+| Node.js | Promises | Event or boolean |
+| Go | Take a context | Event |
+| Java | Blocking | Boolean |
+| C# | Async tasks | Boolean |
+| Rust | Blocking | Boolean |
+
+## Retries and recovery
+
+Every SDK follows the same rules:
+
+- Embedding retries and checks for results automatically.
+- Detection, downloads and batch archives retry a dropped connection. An archive streamed to a writer that cannot be rewound, such as a pipe or any writer passed to Rust's `download_batch_archive_to`, returns the error once bytes are written: download it again, or use Rust's `download_batch_archive`.
+- Detection resends with the same [idempotency key](/docs/api/async#retry-safely), and the API returns the first result at no extra charge. It keeps that result for 24 hours.
+- With the keep-result option off, the API keeps nothing. A retry then runs detection again at no charge, uploading a large file again first.
+
+Save an idempotency key before you upload. With it, you can recover the request even after your program restarts.
+
+| Situation | Action |
+| --- | --- |
+| Client timeout | The accepted job keeps running. Resume it, or resend the same inputs with the same key |
+| Changed inputs | Use a new key. Reusing a key with different inputs returns `409` |
+| Collect a saved result | Within 24 hours. See [retention](/docs/api/assets#files-and-records) |
+
+## Next steps
+
+<Cards>
+  <Card href="/docs/quickstart" title="Quickstart">
+    Watermark and detect an image with curl first.
+  </Card>
+  <Card href="/docs/authentication" title="Authentication">
+    Create a key with only the scopes you need.
+  </Card>
+  <Card href="/docs/api/errors" title="Errors and limits">
+    See what each HTTP status means.
+  </Card>
+</Cards>

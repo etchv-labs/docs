@@ -1,5 +1,5 @@
 Send your API key in the `X-API-Key` header. Store it in your server’s secret
-manager, a tool that keeps passwords and keys safe.
+manager.
 
 ```sh
 curl https://api.etchv.com/watermarks/images/detect \
@@ -7,12 +7,19 @@ curl https://api.etchv.com/watermarks/images/detect \
   -F 'file=@watermarked.png'
 ```
 
+<span id="keep-credentials-on-your-server" />
+
+Do not put keys in frontend code, mobile apps, public code repositories or URLs.
+If a key is exposed, revoke it and create a new one.
+
 ## Create a key
 
 1. Open [API keys](/dashboard/api-keys) and select your organization.
 2. Choose only the permissions (scopes) your integration needs.
 3. Copy the secret or download its CSV before you close the confirmation screen.
    Etchv shows it only once.
+
+<Figure src="/images/docs/dashboard-create-api-key.webp" alt="The Create an API key form in the dashboard, with a key name, an expiry and a checkbox for each permission." width={720} height={510} caption="Check only the permissions your integration needs. The form names each permission in words; the table below lists the matching scope." />
 
 | Scope | Permission |
 | --- | --- |
@@ -29,23 +36,17 @@ curl https://api.etchv.com/watermarks/images/detect \
 | `links:write` | Create, estimate and revoke traceable links |
 
 Each key belongs to one Organization. On every request, Etchv checks Organization
-membership, whether the key has expired or been revoked, and the key's permissions. To process files, your plan must include the format
-and you need available credits.
+membership, whether the key has expired or been revoked, and the key's permissions.
+To process files, your plan must include the format and you need available credits.
 
 ## Use keys in the dashboard
 
-The media forms pick an active key from your Organization. Use the dropdown to change
-it. Keys without the required scope are disabled. Members can select their own keys.
-Owners and admins can select any Organization key. Your choice lasts until you
-close the browser session.
+The media forms pick an active key from your Organization, so you don't paste a
+secret; the dropdown changes it. Keys without the required scope are disabled.
+Members can select their own keys, and owners and admins any Organization key.
 
-You are already signed in, so you don't need to paste a secret. The API examples you
-can copy match the media, request mode and storage you selected.
-
-## Keep credentials on your server
-
-Do not put keys in frontend code, mobile apps, public code repositories or URLs.
-If a key is exposed, revoke it and create a new one.
+Your choice lasts until you close the browser session. The API examples you can
+copy match the media, request mode and storage you selected.
 
 ## Authentication errors
 
@@ -73,3 +74,14 @@ Managing your account and Organization needs a signed-in session. API keys canno
 do this. [Webhooks](/docs/api/webhooks) · [Storage](/docs/storage).
 
 </Details>
+
+## Next steps
+
+<Cards>
+  <Card href="/docs/quickstart" title="Make your first request">
+    Embed a watermark, then detect it.
+  </Card>
+  <Card href="/docs/api/errors" title="Handle errors">
+    What each status means.
+  </Card>
+</Cards>

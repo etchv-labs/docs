@@ -40,60 +40,35 @@ func main() {
 
 `CheckAPIKey` checks your API key and uses no credits. Save the output bytes as they are. Do not re-encode the file.
 
-## Images and documents
+## <span id="images-and-documents" />Methods
 
-| Media | Embed / detect methods |
-| --- | --- |
-| [Images](/docs/api/embed) | `EmbedImage` / `DetectImage` |
-| [PDFs](/docs/api/documents) | `EmbedDocument` / `DetectDocument` |
+| Task | Methods | Reference |
+| --- | --- | --- |
+| Images | `EmbedImage` / `DetectImage` | [Images](/docs/api/embed) · [Detect](/docs/api/detect) |
+| Documents | `EmbedDocument` / `DetectDocument` | [PDFs](/docs/api/documents) · [Word and PowerPoint](/docs/api/docx-pptx) |
+| Async jobs | `SubmitEmbed` / `SubmitDetection`, `GetEmbedJob` / `GetDetectionJob` | [Sync and async](/docs/api/async) |
+| Large-file upload | `UploadFile` | [Large files](/docs/api/uploads) |
+| Batches | `SubmitBatch`, `SubmitBatchZip`, `WaitForBatch`, `BatchResults`, `DownloadBatchArchiveTo` | [Batches](/docs/api/batches#sdks) |
+| Delete one asset | `DeleteAsset` | [Asset library](/docs/api/assets#delete-assets) |
+| Storage | `CreateStorageDestination`, `VerifyStorageDestination`, `UpdateStorageDestination`, `DeleteStorageDestination`, `CreateStorageDelivery` | [Storage](/docs/storage#api-management) |
 
-For every media type, `result.Bytes` holds the watermarked file in its original format. Embedding also returns `WatermarkID`, `RequestID`, `ContentType`, `Filename`, `AssetID`, `SourceAssetID` and `StorageDeliveryID`.
+`result.Bytes` holds the watermarked file in its original format. Embedding also returns `WatermarkID`, `RequestID`, `ContentType`, `Filename`, `AssetID`, `SourceAssetID` and `StorageDeliveryID`.
 
-Detection returns the watermark it found, a confidence score, and results for each frame or page. It does not return the JSON you sent when you embedded the file. [Result fields](/docs/api/detect#response) · [Credits](/docs/billing#what-uses-credits).
+Detection returns the watermark ID and a confidence score, not your JSON: see [result fields](/docs/api/detect#response).
 
 <Details title="Client configuration">
 
 `etchv.New(key, etchv.WithBaseURL(url), etchv.WithTimeout(d), etchv.WithHTTPClient(c))`
 
-The default timeout is 120 seconds. Every call takes a context, so you can cancel it. Set `Options.Filename` and `Options.IdempotencyKey` on each media request. For image and document detection, `Options.KeepResult` set to `etchv.Bool(false)` asks the API to keep no copy of the result; by default it keeps it 24 hours so a retry gets it back. The examples below assume you already have a client and `ctx`.
+The default timeout is 120 seconds. Every call takes a context, so you can cancel it.
 
-</Details>
-
-## Retries and recovery
-
-Embedding retries and checks job status for you. Detection, `DownloadAsset`, `DownloadStorageDelivery` and batch archives retry a dropped connection within the client timeout. Detection resends with the same idempotency key, and the API returns the first result at no extra charge.
-
-It keeps that result for 24 hours; set `Options.KeepResult` to `etchv.Bool(false)` to keep nothing, and a retry then runs detection again at no charge, uploading a large file again first. The detection requests stay within one client timeout counted from the first send; the new upload is bounded like any upload. Errors from a keyed call carry its `IdempotencyKey`.
-
-Before you upload, save an [idempotency key](/docs/api/async#retry-safely) (a value you choose so a retry isn't run twice). With it, you can recover the request even after your program restarts.
-
-| Situation | Action |
-| --- | --- |
-| Client timeout | The accepted job keeps running. Resume it, or resend the same inputs with the same key |
-| Resume a job | `GetEmbedResult(ctx, requestID)` / `GetDetectionResult(ctx, requestID)` |
-| Changed inputs | Use a new key. Reusing a key with different inputs returns `409` |
-| Collect a saved result | Within 24 hours. See [retention](/docs/api/assets#files-and-records) |
-
-<Details title="Error types and handling">
-
-Errors have the type `*etchv.Error`. Each one has `StatusCode`, `Detail`, `RequestID` and `IdempotencyKey`. For jobs, it also has `JobStatus` and `ErrorCode` when they are available. Status `0` means a network failure, a cancellation or a client deadline. `errors.Is(err, context.DeadlineExceeded)` works.
-
-```go
-var apiErr *etchv.Error
-if errors.As(err, &apiErr) {
-    log.Printf("HTTP %d, request %s: %s", apiErr.StatusCode, apiErr.RequestID, apiErr.Detail)
-}
-```
-
-See [HTTP errors](/docs/api/errors) and [retry behavior](/docs/api/async#retry-safely). When you report a failure, include the request ID.
+Set `Options.Filename` and `Options.IdempotencyKey` on each media request. For image and document detection, `Options.KeepResult` set to `etchv.Bool(false)` asks the API to keep no copy of the result; by default it keeps it 24 hours so a retry gets it back.
 
 </Details>
 
 ## Asset library
 
-These calls use no credits. Downloads need the `assets:read` scope, and edits need `assets:write`. Deleting needs `assets:delete` and the owner or admin role.
-
-<Details title="List, edit and download assets">
+These calls use no credits. [Scopes, fields and retention](/docs/api/assets).
 
 ```go
 page, err := client.ListAssets(ctx, etchv.AssetListOptions{Kind: "watermarked", Limit: 25})
@@ -110,15 +85,11 @@ for _, item := range page.Items {
 file, err := client.DownloadAsset(ctx, assetID) // file.Bytes, file.ContentType, file.Filename
 ```
 
-An edit replaces the metadata and must send the asset's current version. A `409` conflict means the asset changed since you read it, so fetch it again and redo your edit. `DeleteAsset` deletes one asset. `DeleteAssets` deletes 1–50 assets as one action: either all are deleted or none are. [Asset fields, filters and retention](/docs/api/assets).
-
-</Details>
+An edit replaces the metadata and must send the asset's current version; a `409` means the asset changed since you read it. `DeleteAssets` deletes 1–50 at once, all or none.
 
 ## Traceable links
 
-Share one file so each recipient downloads their own watermarked copy. Scopes: `links:write` to create, estimate and revoke, `links:read` to read. Each copy costs one embed of the file.
-
-<Details title="Create, follow and revoke a link">
+Each copy costs one embed of the file. [Scopes and fields](/docs/api/links).
 
 ```go
 link, err := client.CreateLink(ctx, etchv.LinkCreate{
@@ -138,21 +109,13 @@ for _, r := range link.Recipients {
 _, err = client.RevokeLink(ctx, link.ID)
 ```
 
-`EstimateLink` takes the same `LinkCreate` and reports the credits without creating the link. `ListLinks` and `ListLinkEvents` page with the previous page's `NextCursor`. When a detected file is one of your links' copies, the detection result's `Copy` names the link and the recipient.
+`EstimateLink` takes the same `LinkCreate` and reports the credits without creating the link. `ListLinks` and `ListLinkEvents` page with the previous page's `NextCursor`.
 
-`DeleteLink` deletes a link with every recipient's opens, downloads and copy. `RemoveLinkRecipient` takes a recipient's `ID`, deletes their opens, downloads and copy, and returns the link without them. Neither can be undone, and detection no longer names a deleted recipient. Both need an owner or admin and, for an API key, `assets:delete` as well as `links:write`. [Links reference](/docs/api/links).
-
-</Details>
+`DeleteLink` and `RemoveLinkRecipient` (by a recipient's `ID`) can't be undone: see [what each deletes](/docs/api/links#delete-a-link).
 
 ## Async jobs and webhooks
 
-To start a job without waiting for the result, call `SubmitEmbed` or `SubmitDetection`. You get a receipt back. Set the media type with `etchv.MediaImages` or `etchv.MediaDocuments`.
-
-Check an embedding job with `GetEmbedJob` and a detection job with `GetDetectionJob`.
-
-<Details title="Submit and collect an async job">
-
-Read the file into memory before you submit it.
+Submit methods return a receipt without waiting. Set the media type with `etchv.MediaImages` or `etchv.MediaDocuments`.
 
 ```go
 job, err := client.SubmitEmbed(ctx, etchv.MediaDocuments, pdfBytes,
@@ -167,13 +130,9 @@ if status.Status == "succeeded" {
 }
 ```
 
-The webhook is optional. In Java or Rust, pass `null` or `None` to skip it. Save the receipt. [Job handling](/docs/api/async).
+The webhook is optional. Save the receipt. [Job handling](/docs/api/async).
 
-</Details>
-
-<Details title="Manage endpoints and verify webhooks">
-
-Methods: `CreateWebhook`, `ListWebhooks`, `UpdateWebhook`, `DeleteWebhook`, `ListWebhookDeliveries`, `RedeliverWebhook`. Viewing webhooks needs `webhooks:read`. Managing them needs `webhooks:write` and the owner or admin role. The signing secret is shown only once, so save it.
+Manage endpoints with `CreateWebhook`, `ListWebhooks`, `UpdateWebhook`, `DeleteWebhook`, `ListWebhookDeliveries`, `RedeliverWebhook`. Verify each delivery before you parse it:
 
 ```go
 body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
@@ -183,24 +142,11 @@ if err != nil { http.Error(w, "invalid signature", 400); return }
 // Deduplicate on event.ID, enqueue work, then return 2xx.
 ```
 
-`VerifyWebhook` checks the signature and timestamp. It also checks that the event ID in the body matches the header. Pass the raw request bytes and use a 300-second timestamp tolerance. Then skip events you already handled, queue the work and return `2xx`. [Verification rules](/docs/api/webhooks#verify-every-delivery).
-
-</Details>
-
-## GPU processing
-
-On Business or Enterprise plans, pass `etchv.Options{Accelerator: etchv.AcceleratorGPU}`. GPU processing uses 3× the credits. If processing falls back to CPU, it uses normal credits. `result.Accelerator` shows which one was used. See
-[GPU processing](/docs/api/gpu).
-
-## PDF scripts and actions
-
-A watermarked PDF keeps its scripts and actions by default. Pass `etchv.Options{ActiveContent: etchv.ActiveContentRemoveAutoRun}` to `EmbedDocument` or `SubmitEmbed`, or set `BatchOptions.ActiveContent`, to remove what a PDF viewer runs by itself. It is for PDFs only: the API refuses it for a DOCX or PPTX, and for a batch unless every file is a PDF. See [scripts and actions](/docs/api/documents#scripts-and-actions).
+`VerifyWebhook` checks the signature, the timestamp and that the body's event ID matches the header, over the raw request bytes. [Verification rules](/docs/api/webhooks#verify-every-delivery).
 
 ## Choose where results are stored
 
-[Connect your bucket](/docs/storage). Then pass its destination ID and, if you like, an object key (the file's path in the bucket). Leave both out to use Etchv storage.
-
-<Details title="Deliver to your bucket">
+[Connect your bucket](/docs/storage), then pass its destination ID and, optionally, an object key (the file's path in the bucket).
 
 ```go
 job, err := client.SubmitEmbed(ctx, etchv.MediaDocuments, pdfBytes,
@@ -213,8 +159,39 @@ if err != nil { return err }
 delivery, err := client.GetStorageDelivery(ctx, *job.StorageDeliveryID)
 ```
 
-After the job succeeds, check the delivery with the `storage:read` scope. Checking before then returns `404`. When the status is `stored`, download the file with `DownloadStorageDelivery`.
+After the job succeeds, check the delivery with the `storage:read` scope; checking before then returns `404`. When the status is `stored`, download the file with `DownloadStorageDelivery`. `RetryStorageDelivery` retries a failed or cancelled delivery at no cost. See [delivery recovery](/docs/storage#retry-retention-and-deletion).
 
-`RetryStorageDelivery` retries a failed or cancelled delivery at no cost. It needs `storage:write` and the owner or admin role. To manage destinations and deliveries, use `CreateStorageDestination`, `VerifyStorageDestination`, `UpdateStorageDestination`, `DeleteStorageDestination`, `CreateStorageDelivery`. See [delivery recovery](/docs/storage#retry-retention-and-deletion).
+## <span id="gpu-processing" /><span id="pdf-scripts-and-actions" />Request options
+
+- **GPU:** pass `etchv.Options{Accelerator: etchv.AcceleratorGPU}`; `result.Accelerator` shows which accelerator ran. See [GPU processing](/docs/api/gpu).
+- **PDF scripts and actions:** pass `etchv.Options{ActiveContent: etchv.ActiveContentRemoveAutoRun}` on `EmbedDocument` or `SubmitEmbed`, or `BatchOptions.ActiveContent` to remove what a PDF viewer runs by itself. See [scripts and actions](/docs/api/documents#scripts-and-actions).
+
+## Retries and recovery
+
+The shared [retry and recovery rules](/docs/sdks#retries-and-recovery) apply. After a client timeout, resume the job with `GetEmbedResult(ctx, requestID)` / `GetDetectionResult(ctx, requestID)`.
+
+<Details title="Error types and handling">
+
+Errors have the type `*etchv.Error`. Each one has `StatusCode`, `Detail`, `RequestID` and `IdempotencyKey`. For jobs, it also has `JobStatus` and `ErrorCode` when they are available. Status `0` means a network failure, a cancellation or a client deadline. `errors.Is(err, context.DeadlineExceeded)` works.
+
+```go
+var apiErr *etchv.Error
+if errors.As(err, &apiErr) {
+    log.Printf("HTTP %d, request %s: %s", apiErr.StatusCode, apiErr.RequestID, apiErr.Detail)
+}
+```
+
+See [HTTP errors](/docs/api/errors) and [retry behavior](/docs/api/async#retry-safely). When you report a failure, include the request ID.
 
 </Details>
+
+## Next steps
+
+<Cards>
+  <Card href="/docs/sdks" title="All SDKs">
+    Compare the six SDKs and their shared rules.
+  </Card>
+  <Card href="/docs/api/errors" title="Errors and limits">
+    See what each HTTP status means.
+  </Card>
+</Cards>

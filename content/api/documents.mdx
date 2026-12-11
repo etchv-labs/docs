@@ -1,16 +1,15 @@
 <Endpoint method="POST" path="/watermarks/documents" />
 
 <Facts>
-  <Fact label="Upload">PDF 50 MB · DOCX, PPTX 20 MB</Fact>
-  <Fact label="Output">Same format, editable</Fact>
-  <Fact label="CPU cost">1 credit / page or unit</Fact>
+  <Fact label="Upload">50 MB · 2,000 pages</Fact>
+  <Fact label="Output">PDF, text selectable</Fact>
+  <Fact label="CPU cost">1 credit / page</Fact>
 </Facts>
 
 ## Request
 
-Send a PDF, DOCX or PPTX and a JSON reference object that is not empty. Your API key
-needs the `watermarks:embed` permission. The result is the same format: a PDF stays a
-PDF, and Word and PowerPoint files stay editable.
+Send a PDF and a JSON reference object that is not empty. Your API key
+needs the `watermarks:embed` permission.
 
 ```sh
 curl --fail-with-body https://api.etchv.com/watermarks/documents \
@@ -26,6 +25,8 @@ instead, so check the status before you save the body as a document. Save the wa
 from the `X-Watermark-ID` header with your record.
 [Response headers and request options](/docs/api/embed#request-options).
 
+<Figure src="/images/docs/pdf-original-watermarked-difference.webp" alt="A PDF page before and after watermarking looks the same; the difference, brightened 36 times, is faint speckle on black." width={720} height={181} caption="The page is not flattened and its text is unchanged. The third panel shows every changed pixel, brightened 36 times." />
+
 ## Choose sync or async
 
 | Operation | Endpoint |
@@ -35,8 +36,8 @@ from the `X-Watermark-ID` header with your record.
 | Background embed / detect | Append `/async` to either endpoint |
 
 Async requests support `webhook_id`. Both modes support `accelerator=gpu` on Business
-and Enterprise plans. Embedding also supports `storage_destination_id` and `storage_key`,
-and for a PDF, `active_content` ([scripts and actions](#scripts-and-actions)).
+and Enterprise plans. Embedding also supports `storage_destination_id`, `storage_key`
+and `active_content` ([scripts and actions](#scripts-and-actions)).
 [Jobs](/docs/api/async) · [GPU](/docs/api/gpu) · [Storage](/docs/storage).
 
 ## <span id="first-supported-profile" />Supported files
@@ -51,13 +52,15 @@ and for a PDF, `active_content` ([scripts and actions](#scripts-and-actions)).
 Text stays searchable and selectable. Everything else stays as it was: fonts,
 vectors, page sizes, links, bookmarks, form fields and their values, annotations,
 attachments, scripts and metadata. Only page thumbnails, small pictures of the
-original pages, are removed; viewers draw their own. The watermark is two small
-textures drawn over each page, which add about 25 KB per page (rarely up to 48 KB). Editing the layout or removing those
-textures can affect recovery.
+original pages, are removed; viewers draw their own.
+
+The watermark is two small textures blended over each page, which add about 25 KB
+per page (rarely up to 48 KB); pages are not flattened. Printing, re-saving, editing the layout or
+removing those textures can affect recovery.
 
 <Details title="Forms, signatures, encryption and large pages">
 
-- **Forms:** fields and their values are unchanged and stay fillable. The watermark is in the page content underneath them.
+- **Forms:** fields and their values are unchanged and stay fillable; the watermark is in the page content underneath.
 - **Digital signatures:** the watermark is added as an incremental update after the signed revision, so existing signatures stay valid for what was signed. PDF viewers show that the document changed after signing. The signed revision underneath keeps everything it had, page thumbnails included. A signed PDF that is also encrypted, or that has to be repaired before it opens, is written again instead, and its signatures no longer verify.
 - **Encryption:** a PDF with only an owner (permissions) password is watermarked and keeps its encryption and permissions; your owner password still works.
 - **Annotations:** notes, stamps, highlights and other annotations are retained and do not receive their own watermark.
@@ -85,9 +88,8 @@ itself, without the reader acting:
 
 Links, form fields with their keystroke, format, calculation and click scripts, and
 attachments stay, because they run only when the reader acts. Form calculations that
-rely on document-level JavaScript may stop working. In a digitally signed PDF the
-watermark is a later revision, so the signed revision underneath keeps what it had:
-a viewer that shows the signed version shows it as it was signed.
+rely on document-level JavaScript may stop working. In a digitally signed PDF, a viewer
+that shows the signed version shows it as it was signed.
 
 ```sh
 curl --fail-with-body "https://api.etchv.com/watermarks/documents?active_content=remove_auto_run" \
@@ -108,7 +110,7 @@ take it for every file, and `remove_auto_run` needs every file to be a PDF.
 Etchv must detect the exact watermark on each final page. Each page must also meet
 35 dB PSNR, a measure of how close the result looks to the original. Etchv checks this
 with two PDF rendering engines, using a standard 144 dpi RGB rendering with
-annotations hidden. Two blended textures carry the watermark; pages are not flattened.
+annotations hidden.
 
 On the rare page that the two engines draw differently (a damaged page one of them
 cannot draw, for example), the watermark is checked in the engine detection uses, and
@@ -116,68 +118,35 @@ the other engine still has to meet the quality limit.
 
 Embed fonts in your source PDFs so they render the same everywhere. Etchv does not
 add fonts to your PDF. Its verification render uses standard substitute fonts, and
-other viewers may choose different ones. Printing, re-saving and edits can affect
-recovery.
+other viewers may choose different ones.
 
 </Details>
 
 ## DOCX and PPTX
 
-| Requirement | Limit |
-| --- | --- |
-| Files | DOCX and PPTX (Office Open XML); not macro-enabled, templates, slide shows or password-protected |
-| Upload / output / detection | 20 MB / 100 MB / 95 MB in one request, 100 MB through a [large-file upload](/docs/api/uploads) |
-| Watermark units | Up to 128 page or slide watermarks and images, 40 MP in total |
-| Slide backgrounds | Solid colors, pictures and linear gradients; pattern fills, tiled pictures and path gradients are not supported yet, and a stereo, multi-angle or panorama JPEG background is refused |
-
-The watermark is carried in units:
-
-- **Pages.** Every Word header that a page shows gets a page-sized picture behind the
-  text, made from the page's own color with the watermark. Sections without a
-  header get one that holds only this picture.
-- **Slides.** Every slide, including hidden slides, gets its background as a picture
-  with the watermark. Slides with the same background share one. A gradient background
-  becomes a picture of the gradient.
-- **Images.** Every JPEG, PNG, GIF, BMP or TIFF image of at least 64 pixels on each side
-  is watermarked in its own format. Smaller images, animations, GIFs over 1 MP, stereo,
-  multi-angle and panorama JPEGs, and vector graphics are unchanged, and the rest of the
-  document is still watermarked. A JPEG that holds more images after the photo, such as an
-  HDR gain map, becomes a JPEG of the photo alone, as for [image uploads](/docs/api/embed#native-format-preservation).
-  A mostly transparent image that cannot carry the watermark within the quality limit,
-  such as a few lines of text on a clear background, is also left unchanged, as long as
-  the page or slide pictures and every other image carry it.
-
-Text, tables, fields, tracked changes, comments, notes, animations and layouts are
-unchanged. The file's preview thumbnail, a picture of the original's first page or
-slide, is removed; Word and PowerPoint save a new one. Etchv must detect the exact
-watermark in every unit it watermarks in the final file, and each unit must meet 35 dB PSNR.
-
-<Callout title="Detection reads the file">
-  Detect a DOCX or PPTX by uploading the file. Its page and slide pictures and its
-  images recover the watermark exactly. A screenshot, print or PDF export of a page or
-  slide that is mostly text is usually not traceable, because the text covers most of
-  the picture behind it. Photos in the document keep their own watermark when copied.
-  Removing a header, a slide background or an image removes that unit's watermark.
-</Callout>
+The same endpoint watermarks Word and PowerPoint files, and they stay editable.
+A DOCX or PPTX has its own limits and costs one credit per watermark unit.
+[Word and PowerPoint watermarking](/docs/api/docx-pptx).
 
 ## Billing and results
 
-- **Embed:** one CPU credit per PDF page, so an eight-page PDF costs 8. A DOCX or PPTX costs one credit per watermark unit: each page or slide background picture and each image. If the request fails, the reserved credits are refunded.
-- **Detect:** one CPU credit per file, whatever its page count. A PDF over 32 pages is detected as a job: the response is its result when it finishes in time, otherwise a `202` receipt. A detection answered in the request can be [sent again](/docs/api/detect#send-a-request-again) with its `Idempotency-Key` at no extra charge. `units` reports each PDF page, or each DOCX/PPTX unit with its `part` name. For a PDF, the top-level watermark ID is present only when Etchv finds the same watermark on every page; for a DOCX or PPTX, on every unit that carries one, so images added later do not hide it.
-- **Retrieve:** [job results](/docs/api/async) last 24 hours. A retry with the same [idempotency key](/docs/api/async#retry-safely) returns the saved file without another charge.
-
-## SDKs
-
-| SDK | Embed / detect |
+| Operation | Cost and result |
 | --- | --- |
-| [Python](/docs/sdks/python) | `embed_document` / `detect_document` |
-| [Node.js](/docs/sdks/node) | `embedDocument` / `detectDocument` |
+| Embed | One CPU credit per PDF page, so an eight-page PDF costs 8. If the request fails, the reserved credits are refunded |
+| Detect | One CPU credit per file, whatever its page count. A detection answered in the request can be [sent again](/docs/api/detect#send-a-request-again) with its `Idempotency-Key` at no extra charge |
+| Detection result | `units` reports each PDF page. The top-level watermark ID is present only when Etchv finds the same watermark on every page |
+| Retrieve | [Job results](/docs/api/async) last 24 hours. A retry with the same [idempotency key](/docs/api/async#retry-safely) returns the saved file without another charge |
 
-In these SDKs, the `image` field contains the document bytes. Save the file using the
-returned filename and content type. The [other SDKs](/docs#choose-your-integration)
-also support PDFs.
+## <span id="sdks" /><span id="asset-library" /><span id="choose-where-results-are-stored" />Next steps
 
-## <span id="choose-where-results-are-stored" />Asset library
-
-`X-Asset-ID` identifies the saved output. `X-Source-Asset-ID` identifies the original.
-[Manage files and retention](/docs/api/assets).
+<Cards>
+  <Card href="/docs/api/docx-pptx" title="Word and PowerPoint">
+    Limits, watermark units and detection for DOCX and PPTX.
+  </Card>
+  <Card href="/docs/sdks/python" title="Use an SDK">
+    `embed_document` and `detect_document` in Python, `embedDocument` and `detectDocument` in Node.js. The `image` field contains the document bytes.
+  </Card>
+  <Card href="/docs/api/assets" title="Manage files and retention">
+    `X-Asset-ID` identifies the saved output. `X-Source-Asset-ID` identifies the original.
+  </Card>
+</Cards>

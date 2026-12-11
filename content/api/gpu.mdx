@@ -1,4 +1,4 @@
-On Business or Enterprise plans, you can ask any embedding or detection endpoint to run on a GPU (a graphics processor that can speed up the work). The output format, the watermark and the output check are the same as on CPU.
+The output format, the watermark and the output check are the same on a GPU as on CPU.
 
 <Facts>
   <Fact label="Default">CPU</Fact>
@@ -89,3 +89,17 @@ The [Usage dashboard](/dashboard/history) also shows the accelerator.
 | `422` | Accelerator must be `cpu` or `gpu` |
 
 GPU requests share your plan’s [rate limits](/docs/api/errors#rate-limits).
+
+## Next steps
+
+<Cards>
+  <Card href="/docs/billing#what-uses-credits" title="Plans and credits">
+    See what each operation costs at normal credits.
+  </Card>
+  <Card href="/docs/api/webhooks" title="Webhooks">
+    Create the endpoint that receives `accelerator.ready`.
+  </Card>
+  <Card href="/docs/sdks" title="SDKs">
+    Set the accelerator option in six languages.
+  </Card>
+</Cards>

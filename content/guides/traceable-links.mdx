@@ -1,6 +1,3 @@
-Send a confidential file to several people so that each one downloads their own
-watermarked copy. If a copy leaks, detection tells you whose it was.
-
 ## What you need
 
 - The file in your [asset library](/dashboard/assets). Any file you have
@@ -19,6 +16,8 @@ addresses, one per line, and check the cost shown before you choose
 Copy the link from its page and send it to your recipients in your own email,
 chat or document system. The link's page in [Links](/dashboard/links) shows who
 has opened it and downloaded their copy.
+
+<Figure src="/images/docs/dashboard-link-recipients.webp" alt="A traceable link's page listing four recipients, when each first opened the link and how many times each downloaded." width={720} height={776} caption="The link's page shows each recipient's opens and downloads. In this link, each copy is made when its recipient first opens it." />
 
 ## Share with the API
 
@@ -75,7 +74,9 @@ open and downloads, or give `webhook_id` to receive a
 [Revoke](/docs/api/links#revoke-a-link) the link when you no longer want
 anyone to open it. Links also expire: by default 30 days after creation, or
 sooner if the source file expires first. Revoking and expiry keep the link's
-records. To erase them, [delete the link](/docs/api/links#delete-a-link), or
+records.
+
+To erase them, [delete the link](/docs/api/links#delete-a-link), or
 [remove one recipient](/docs/api/links#remove-a-recipient) when someone asks
 you to erase their data. Either deletes their copies too, and detection then
 no longer names who received them.
@@ -92,4 +93,14 @@ curl --fail-with-body https://api.etchv.com/watermarks/documents/detect \
 ```
 
 The response's `copy` names the link, the recipient it was made for and when
-they first opened it. See [detection](/docs/api/detect).
+they first opened it.
+
+<Figure src="/images/docs/dashboard-check-file-result.webp" alt="Check a file result: watermark found, with the watermark ID, the recipient the copy was shared with, and the confidence." width={720} height={395} caption="A match identifies the copy and who it was made for. It is not proof of who shared the file." />
+
+## Next steps
+
+<Cards>
+  <Card href="/docs/api/links" title="Traceable links API">Every field, credit estimates, events and deletion.</Card>
+  <Card href="/docs/api/detect" title="Detect a watermark">Read the result and its confidence.</Card>
+  <Card href="/docs/api/webhooks" title="Webhooks">Receive an event as each recipient opens the link.</Card>
+</Cards>

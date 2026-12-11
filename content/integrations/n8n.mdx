@@ -9,7 +9,7 @@ Create an [API key](/dashboard/api-keys) with `watermarks:embed`, `watermarks:de
 | Step | Configuration |
 | --- | --- |
 | Submit Watermark / Submit Detection | Choose Image or PDF. Set the input binary field, usually `data` |
-| Reference and retry key | For embedding, supply non-empty JSON. For the [idempotency key](/docs/api/async#retry-safely) (a value you choose so a retry isn't run twice), combine the source event and the operation so it stays the same |
+| Reference and retry key | For embedding, supply non-empty JSON. For the [idempotency key](/docs/api/async#retry-safely), combine the source event and the operation so it stays the same |
 | Wait → Get Job Status | Check `status_url` about once a minute while the job is pending. Stop after 35 minutes |
 | Get Job Result | On success, select **Watermark** for binary `data` or **Detection** for JSON |
 | Handle failure | Send `error_code` and `request_id` to your error step |
@@ -20,16 +20,26 @@ Save `status_url` and `result_url`. Check the existing job instead of sending a 
 
 ## Many files at once
 
-**Submit Batch** sends every item that reaches the node, up to 100, as one batch instead of one job per item. Each item needs a binary file whose name keeps its extension. Reference data is evaluated per item, so an expression such as `{"recipient": "{{ $json.email }}"}` gives each file its own data; the idempotency key, zip option and accelerator come from the first item. The node outputs one item with the batch, paired with every input.
+**Submit Batch** sends every item that reaches the node, up to 100, as one batch instead of one job per item. Each item needs a binary file whose name keeps its extension.
 
-Check it with **Get Batch Status** about once a minute until `status` is `completed`, `failed` or `cancelled`, then collect each file with **Get Job Result** and the item's `result_url`. Each file costs the same credits as a single request, and files that fail are refunded; `error_code` on each item says why. For more than 100 items, split them first with **Loop Over Items**.
+Reference data is evaluated per item, so an expression such as `{"recipient": "{{ $json.email }}"}` gives each file its own data; the idempotency key, zip option and accelerator come from the first item. The node outputs one item with the batch, paired with every input.
+
+Check it with **Get Batch Status** about once a minute until `status` is `completed`, `failed` or `cancelled`, then collect each file with **Get Job Result** and the item's `result_url`. For more than 100 items, split them first with **Loop Over Items**.
+
+Each file costs the same credits as a single request, and files that fail are refunded; `error_code` on each item says why.
 
 The node holds every file of a batch in memory while it uploads them. On a small n8n instance, send large files in smaller batches.
-
-See [shared workflow requirements](/docs/integrations#before-you-connect) for file limits, reference data and safe retries.
 
 ## Traceable links
 
 **Create Traceable Link** shares a file from your [asset library](/docs/api/assets) so each recipient opens their own watermarked copy. Map the original's `asset_id` (a source asset, such as `source_asset_id` from a watermark job), a name, and either recipients' email addresses or allowed domains, with an idempotency key. Separate several addresses or domains with commas or line breaks.
 
-The step returns the link with its `url`; send it to your recipients in your own email or chat step, because Etchv does not send it. Each copy costs one embed of the file, charged when it is made. The key needs `links:write`. See [traceable links](/docs/api/links).
+The step returns the link with its `url`. Send it to your recipients in your own email or chat step, because Etchv does not send it. The key needs `links:write`, and each copy is [charged when it is made](/docs/api/links#when-copies-are-made).
+
+## Next steps
+
+<Cards>
+  <Card href="/docs/integrations#before-you-connect" title="Workflow requirements">File limits, reference data and safe retries.</Card>
+  <Card href="/docs/api/batches" title="Batches">Statuses, partial failure and limits for a batch.</Card>
+  <Card href="/docs/api/links" title="Traceable links">Every field, and when copies are charged.</Card>
+</Cards>

@@ -6,11 +6,6 @@
   <Fact label="Cost">No credits</Fact>
 </Facts>
 
-A visible watermark is text, a logo, or both, drawn onto the image where people
-can see it: a copyright line in a corner, or a repeated "Proof" across the
-whole picture. Etchv can draw it on its own, or draw it and then embed the
-invisible watermark into the result in one request.
-
 ## Request
 
 Send multipart form data with an API key scoped to `watermarks:embed`.
@@ -126,4 +121,14 @@ doesn't include are drawn as empty boxes.
 | `503` | Too many images are being processed. Retry after `Retry-After` seconds |
 
 Requests count toward your plan's [rate limit](/docs/billing#api-rate-limits).
-See [errors](/docs/api/errors) for authentication and rate-limit responses.
+
+## Next steps
+
+<Cards>
+  <Card href="/docs/api/embed" title="Add the invisible watermark">
+    Embed it and get a watermark ID.
+  </Card>
+  <Card href="/docs/api/errors" title="Errors and limits">
+    Every status code.
+  </Card>
+</Cards>

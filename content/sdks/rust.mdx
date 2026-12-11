@@ -10,7 +10,7 @@ Or add these dependencies to `Cargo.toml`:
 
 ```toml
 [dependencies]
-etchv = "1"
+etchv = "2"
 serde_json = "1"
 ```
 
@@ -36,16 +36,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 `get_api_key_info` checks your API key and uses no credits. Save the output bytes as they are. Do not re-encode the file.
 
-## Images and documents
+## <span id="images-and-documents" />Methods
 
-| Media | Embed / detect methods |
-| --- | --- |
-| [Images](/docs/api/embed) | `embed_image` / `detect_image` |
-| [PDFs](/docs/api/documents) | `embed_document` / `detect_document` |
+| Task | Methods | Reference |
+| --- | --- | --- |
+| Images | `embed_image` / `detect_image` | [Images](/docs/api/embed) · [Detect](/docs/api/detect) |
+| Documents | `embed_document` / `detect_document` | [PDFs](/docs/api/documents) · [Word and PowerPoint](/docs/api/docx-pptx) |
+| Async jobs | `submit_embed` / `submit_detection`, `get_job` / `get_detection_job` | [Sync and async](/docs/api/async) |
+| Large-file upload | `upload_file` | [Large files](/docs/api/uploads) |
+| Batches | `submit_batch`, `submit_batch_zip`, `wait_for_batch`, `batch_results`, `download_batch_archive`, `download_batch_archive_to` | [Batches](/docs/api/batches#sdks) |
+| Delete one asset | `delete_asset` | [Asset library](/docs/api/assets#delete-assets) |
+| Storage | `create_storage_destination`, `verify_storage_destination`, `update_storage_destination`, `delete_storage_destination`, `create_storage_delivery` | [Storage](/docs/storage#api-management) |
 
-For every media type, `result.bytes` holds the watermarked file in its original format. Embedding also returns `watermark_id`, `request_id`, `content_type`, `filename`, `asset_id`, `source_asset_id` and `storage_delivery_id`.
+`result.bytes` holds the watermarked file in its original format. Embedding also returns `watermark_id`, `request_id`, `content_type`, `filename`, `asset_id`, `source_asset_id` and `storage_delivery_id`.
 
-Detection returns the watermark it found, a confidence score, and results for each frame or page. It does not return the JSON you sent when you embedded the file. [Result fields](/docs/api/detect#response) · [Credits](/docs/billing#what-uses-credits).
+Detection returns the watermark ID and a confidence score, not your JSON: see [result fields](/docs/api/detect#response).
 
 <Details title="Client configuration">
 
@@ -53,20 +58,116 @@ Detection returns the watermark it found, a confidence score, and results for ea
 
 </Details>
 
+## Asset library
+
+These calls use no credits. [Scopes, fields and retention](/docs/api/assets).
+
+```rust
+let page = client.list_assets(etchv::AssetListOptions::new().kind("watermarked").limit(25))?;
+for item in page.items {
+    let asset = client.get_asset(&item.id)?;
+    let updated = client.update_asset(&asset.id, asset.version,
+        &serde_json::json!({"metadata": {"campaign": "spring"}}))?;
+    if updated.file_available {
+        let bytes = client.download_asset(&updated.id)?;
+    }
+}
+// Pass page.next_cursor to .cursor(...) with the same filters to continue listing.
+```
+
+An edit replaces the metadata and must send the asset's current version; a `409` means the asset changed since you read it. `delete_assets` deletes 1–50 at once, all or none.
+
+## Traceable links
+
+Each copy costs one embed of the file. [Scopes and fields](/docs/api/links).
+
+```rust
+use etchv::NewLink;
+
+// The original of a file you watermarked.
+let source = result.source_asset_id.as_deref().expect("source asset");
+let link = client.create_link(&NewLink::new(source, "Board pack, October")
+    .recipients(["alex@example.com", "sam@example.com"])
+    .download_limit(3))?;
+println!("{}", link.url); // send this to your recipients
+
+for recipient in client.get_link(&link.id)?.recipients {
+    println!("{} {:?} {}", recipient.email, recipient.opened_at, recipient.copy.status);
+}
+
+client.revoke_link(&link.id)?;
+```
+
+`estimate_link` takes the same `NewLink` and reports the credits without creating the link. `list_links` and `list_link_events` page with `before` set to the previous page's `next_cursor`.
+
+`delete_link` and `remove_link_recipient` (by a recipient's `id`) can't be undone: see [what each deletes](/docs/api/links#delete-a-link).
+
+## Async jobs and webhooks
+
+Submit methods return a receipt without waiting. Set the media type with `Media::Image` or `Media::Document`.
+
+```rust
+use etchv::{JobStatus, Media, Options};
+
+let job = client.submit_embed(Media::Document, &pdf_bytes,
+    &serde_json::json!({"delivery": "delivery_001"}),
+    Options::new().filename("document.pdf").idempotency_key("delivery_001"),
+    Some(&webhook_id))?;
+let status = client.get_job(&job.request_id)?;
+if status.status == JobStatus::Succeeded {
+    let result = client.get_embed_result(&job.request_id)?;
+}
+```
+
+The webhook is optional. Pass `None` to skip it. Save the receipt. [Job handling](/docs/api/async).
+
+Manage endpoints with `create_webhook`, `list_webhooks`, `update_webhook`, `delete_webhook`, `list_webhook_deliveries`, `redeliver_webhook`. Verify each delivery before you parse it:
+
+```rust
+// timestamp, signature and event_id are the X-Etchv-Timestamp,
+// X-Etchv-Signature and X-Etchv-Event-ID header values.
+if !etchv::verify_webhook_signature(&secret, timestamp, signature, raw_body) {
+    return Err("invalid signature".into()); // respond 400
+}
+let event: etchv::WebhookEvent = serde_json::from_slice(raw_body)?;
+if event.id != event_id {
+    return Err("event ID mismatch".into());
+}
+// Deduplicate on event.id, enqueue work, then return 2xx.
+```
+
+`verify_webhook_signature` checks the signature and timestamp over the raw request bytes. Your handler must also check that the event ID in the body matches `X-Etchv-Event-ID`, as shown. [Verification rules](/docs/api/webhooks#verify-every-delivery).
+
+## Choose where results are stored
+
+[Connect your bucket](/docs/storage), then pass its destination ID and, optionally, an object key (the file's path in the bucket).
+
+```rust
+let job = client.submit_embed(Media::Document, &pdf_bytes,
+    &serde_json::json!({"recipient": "customer-123"}),
+    Options::new()
+        .filename("report.pdf")
+        .idempotency_key("report-export-001")
+        .storage_destination_id(&destination_id)
+        .storage_key("reports/watermarked.pdf"),
+    None)?;
+// After the watermark job reports succeeded:
+if let Some(id) = client.get_job(&job.request_id)?.storage_delivery_id {
+    let delivery = client.get_storage_delivery(&id)?;
+    println!("{}", delivery.status);
+}
+```
+
+After the job succeeds, check the delivery with the `storage:read` scope; checking before then returns `404`. When the status is `stored`, download the file with `download_storage_delivery`. `retry_storage_delivery` retries a failed or cancelled delivery at no cost. See [delivery recovery](/docs/storage#retry-retention-and-deletion).
+
+## <span id="gpu-processing" /><span id="pdf-scripts-and-actions" />Request options
+
+- **GPU:** pass `Options::new().accelerator(Accelerator::Gpu)`; `result.accelerator` shows which accelerator ran. See [GPU processing](/docs/api/gpu).
+- **PDF scripts and actions:** pass `Options::new().active_content(ActiveContent::RemoveAutoRun)` on `embed_document` or `submit_embed`, or `BatchOptions::new().active_content(ActiveContent::RemoveAutoRun)` to remove what a PDF viewer runs by itself. See [scripts and actions](/docs/api/documents#scripts-and-actions).
+
 ## Retries and recovery
 
-Embedding retries and checks job status for you. Detection, downloads and in-memory batch archives retry a dropped connection. Detection resends with the same idempotency key, and the API returns the first result at no extra charge.
-
-It keeps that result for 24 hours; pass `keep_result(false)` to keep nothing, and a retry then runs detection again at no charge, uploading the file again if it went through an upload. The detection requests stay within one client timeout counted from the first send; the new upload is bounded like any upload. Errors carry the idempotency key so you can resend.
-
-Before you upload, save an [idempotency key](/docs/api/async#retry-safely) (a value you choose so a retry isn't run twice). With it, you can recover the request even after your program restarts.
-
-| Situation | Action |
-| --- | --- |
-| Client timeout | The accepted job keeps running. Resume it, or resend the same inputs with the same key |
-| Resume a job | `get_embed_result(request_id)` / `get_detection_result(request_id)` |
-| Changed inputs | Use a new key. Reusing a key with different inputs returns `409` |
-| Collect a saved result | Within 24 hours. See [retention](/docs/api/assets#files-and-records) |
+The shared [retry and recovery rules](/docs/sdks#retries-and-recovery) apply. After a client timeout, resume the job with `get_embed_result(request_id)` / `get_detection_result(request_id)`. Errors carry the idempotency key so you can resend. Batch archives retry a dropped connection only when downloaded into memory.
 
 <Details title="Error types and handling">
 
@@ -87,139 +188,13 @@ See [HTTP errors](/docs/api/errors) and [retry behavior](/docs/api/async#retry-s
 
 </Details>
 
-## Asset library
+## Next steps
 
-These calls use no credits. Downloads need the `assets:read` scope, and edits need `assets:write`. Deleting needs `assets:delete` and the owner or admin role.
-
-<Details title="List, edit and download assets">
-
-```rust
-let page = client.list_assets(etchv::AssetListOptions::new().kind("watermarked").limit(25))?;
-for item in page.items {
-    let asset = client.get_asset(&item.id)?;
-    let updated = client.update_asset(&asset.id, asset.version,
-        &serde_json::json!({"metadata": {"campaign": "spring"}}))?;
-    if updated.file_available {
-        let bytes = client.download_asset(&updated.id)?;
-    }
-}
-// Pass page.next_cursor to .cursor(...) with the same filters to continue listing.
-```
-
-An edit replaces the metadata and must send the asset's current version. A `409` conflict means the asset changed since you read it, so fetch it again and redo your edit. `delete_asset` deletes one asset. `delete_assets` deletes 1–50 assets as one action: either all are deleted or none are. [Asset fields, filters and retention](/docs/api/assets).
-
-</Details>
-
-## Traceable links
-
-Share one file so each recipient downloads their own watermarked copy. Scopes: `links:write` to create, estimate and revoke, `links:read` to read. Each copy costs one embed of the file.
-
-<Details title="Create, follow and revoke a link">
-
-```rust
-use etchv::NewLink;
-
-// The original of a file you watermarked.
-let source = result.source_asset_id.as_deref().expect("source asset");
-let link = client.create_link(&NewLink::new(source, "Board pack, October")
-    .recipients(["alex@example.com", "sam@example.com"])
-    .download_limit(3))?;
-println!("{}", link.url); // send this to your recipients
-
-for recipient in client.get_link(&link.id)?.recipients {
-    println!("{} {:?} {}", recipient.email, recipient.opened_at, recipient.copy.status);
-}
-
-client.revoke_link(&link.id)?;
-```
-
-`estimate_link` takes the same `NewLink` and reports the credits without creating the link. `list_links` and `list_link_events` page with `before` set to the previous page's `next_cursor`. When a detected file is one of your links' copies, the detection result's `copy` names the link and the recipient.
-
-`delete_link` deletes a link with every recipient's opens, downloads and copy. `remove_link_recipient` takes a recipient's `id`, deletes their opens, downloads and copy, and returns the link without them. Neither can be undone, and detection no longer names a deleted recipient. Both need an owner or admin and, for an API key, `assets:delete` as well as `links:write`. [Links reference](/docs/api/links).
-
-</Details>
-
-## Async jobs and webhooks
-
-To start a job without waiting for the result, call `submit_embed` or `submit_detection`. You get a receipt back. Set the media type with `Media::Image` or `Media::Document`.
-
-Check an embedding job with `get_job` and a detection job with `get_detection_job`.
-
-<Details title="Submit and collect an async job">
-
-Read the file into memory before you submit it.
-
-```rust
-use etchv::{JobStatus, Media, Options};
-
-let job = client.submit_embed(Media::Document, &pdf_bytes,
-    &serde_json::json!({"delivery": "delivery_001"}),
-    Options::new().filename("document.pdf").idempotency_key("delivery_001"),
-    Some(&webhook_id))?;
-let status = client.get_job(&job.request_id)?;
-if status.status == JobStatus::Succeeded {
-    let result = client.get_embed_result(&job.request_id)?;
-}
-```
-
-The webhook is optional. In Java or Rust, pass `null` or `None` to skip it. Save the receipt. [Job handling](/docs/api/async).
-
-</Details>
-
-<Details title="Manage endpoints and verify webhooks">
-
-Methods: `create_webhook`, `list_webhooks`, `update_webhook`, `delete_webhook`, `list_webhook_deliveries`, `redeliver_webhook`. Viewing webhooks needs `webhooks:read`. Managing them needs `webhooks:write` and the owner or admin role. The signing secret is shown only once, so save it.
-
-```rust
-// timestamp, signature and event_id are the X-Etchv-Timestamp,
-// X-Etchv-Signature and X-Etchv-Event-ID header values.
-if !etchv::verify_webhook_signature(&secret, timestamp, signature, raw_body) {
-    return Err("invalid signature".into()); // respond 400
-}
-let event: etchv::WebhookEvent = serde_json::from_slice(raw_body)?;
-if event.id != event_id {
-    return Err("event ID mismatch".into());
-}
-// Deduplicate on event.id, enqueue work, then return 2xx.
-```
-
-`verify_webhook_signature` checks the signature and timestamp. Your handler must also check that the event ID in the body matches `X-Etchv-Event-ID`, as shown. Pass the raw request bytes and use a 300-second timestamp tolerance. Then skip events you already handled, queue the work and return `2xx`. [Verification rules](/docs/api/webhooks#verify-every-delivery).
-
-</Details>
-
-## GPU processing
-
-On Business or Enterprise plans, pass `Options::new().accelerator(Accelerator::Gpu)`. GPU processing uses 3× the credits. If processing falls back to CPU, it uses normal credits. `result.accelerator` shows which one was used. See
-[GPU processing](/docs/api/gpu).
-
-## PDF scripts and actions
-
-A watermarked PDF keeps its scripts and actions by default. To remove what a PDF viewer runs by itself, pass `Options::new().active_content(ActiveContent::RemoveAutoRun)` to `embed_document` or `submit_embed`, or `BatchOptions::new().active_content(ActiveContent::RemoveAutoRun)` for a batch of PDFs. See [scripts and actions](/docs/api/documents#scripts-and-actions).
-
-## Choose where results are stored
-
-[Connect your bucket](/docs/storage). Then pass its destination ID and, if you like, an object key (the file's path in the bucket). Leave both out to use Etchv storage.
-
-<Details title="Deliver to your bucket">
-
-```rust
-let job = client.submit_embed(Media::Document, &pdf_bytes,
-    &serde_json::json!({"recipient": "customer-123"}),
-    Options::new()
-        .filename("report.pdf")
-        .idempotency_key("report-export-001")
-        .storage_destination_id(&destination_id)
-        .storage_key("reports/watermarked.pdf"),
-    None)?;
-// After the watermark job reports succeeded:
-if let Some(id) = client.get_job(&job.request_id)?.storage_delivery_id {
-    let delivery = client.get_storage_delivery(&id)?;
-    println!("{}", delivery.status);
-}
-```
-
-After the job succeeds, check the delivery with the `storage:read` scope. Checking before then returns `404`. When the status is `stored`, download the file with `download_storage_delivery`.
-
-`retry_storage_delivery` retries a failed or cancelled delivery at no cost. It needs `storage:write` and the owner or admin role. To add a destination, build it with `NewStorageDestination::s3`, `gcs` or `azure`. Then call `create_storage_destination` and `verify_storage_destination`. Use `create_storage_delivery` to move an existing result. See [delivery recovery](/docs/storage#retry-retention-and-deletion).
-
-</Details>
+<Cards>
+  <Card href="/docs/sdks" title="All SDKs">
+    Compare the six SDKs and their shared rules.
+  </Card>
+  <Card href="/docs/api/errors" title="Errors and limits">
+    See what each HTTP status means.
+  </Card>
+</Cards>

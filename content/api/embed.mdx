@@ -20,47 +20,41 @@ curl --fail-with-body https://api.etchv.com/watermarks/images \
   --output response-body
 ```
 
-Check the status code in `response-headers.txt` before you save the body as an image.
-The [SDKs](/docs/sdks/node) wait for pending jobs for you.
+<span id="choose-sync-or-async" />
+
+The request waits up to 20 seconds; `POST /watermarks/images/async` returns a job
+receipt without waiting. [Sync and async](/docs/api/async).
 
 | Form field | Value |
 | --- | --- |
 | `file` · required | Encoded image bytes. Maximum 50 MB and 40 MP across all frames/pages |
 | `data` · required | A non-empty JSON object, sent as a string. Use a reference to your own delivery record |
-| `visible` | Optional. Draw a [visible watermark](/docs/api/visible) first: text and/or a logo, as a JSON object sent as a string. JPEG, PNG and WebP only; no extra credits |
-| `logo` | Optional, with `visible`. A PNG, JPEG or WebP logo for the visible watermark |
+| `visible` | Draw a [visible watermark](/docs/api/visible) first: text and/or a logo, as a JSON object sent as a string. JPEG, PNG and WebP only; no extra credits |
+| `logo` | Optional, with `visible`: a PNG, JPEG or WebP logo |
 
-Let your HTTP client set the multipart boundary (the separator between form fields).
+Let your HTTP client set the multipart boundary.
 
 ## Request options
 
 | Option | Use it for |
 | --- | --- |
-| `Idempotency-Key` header | Safe retries with an [idempotency key](/docs/api/async#retry-safely). Use 8–128 letters, digits, hyphens or underscores; keep the same key and input for a retry |
+| `Idempotency-Key` header | Safe retries with an [idempotency key](/docs/api/async#retry-safely). After a timeout, resend the same key and input: accepted work keeps running, and a retry adds no charge |
 | `accelerator` query | `cpu` by default; `gpu` on Business/Enterprise costs 3× credits when GPU runs. [GPU guide](/docs/api/gpu) |
 | `storage_destination_id` query | Send the result to a verified customer bucket. Omit for included Etchv storage |
 | `storage_key` query | Optional URL-encoded filename under that destination’s prefix. [Storage guide](/docs/storage) |
 | `webhook_id` query | Send completion events to one enabled endpoint. **Async only**. [Webhooks](/docs/api/webhooks) |
 | `provenance` query | `c2pa` signs Content Credentials into the image and makes its manifest recoverable from the watermark. Coming soon. [Content Credentials](/docs/guides/content-credentials) |
 
-## Choose sync or async
-
-| Endpoint | Response |
-| --- | --- |
-| `POST /watermarks/images` | Waits up to 20 seconds: `200` file or `202` job receipt |
-| `POST /watermarks/images/async` | `202` receipt once the upload is checked and safely stored |
-
-For `202`, fetch `result_url` with your API key. Wait as long as `Retry-After` says between checks.
-[Full job workflow](/docs/api/async#retrieve-a-pending-result-either-mode).
-
 ## Response
 
-**`200` contains the checked, watermarked image.** Save its bytes as they are, using the filename
-in `Content-Disposition`. **`202` contains JSON**, not a finished file.
+`200` contains the checked, watermarked image. Save its bytes as they are, using the filename
+in `Content-Disposition`. `202` contains a JSON job receipt, not a finished file, so check the
+status first, then [collect the result](/docs/api/async#retrieve-a-pending-result-either-mode);
+the [SDKs](/docs/sdks/node) wait for pending jobs for you.
 
 | Header | Keep it for |
 | --- | --- |
-| `X-Watermark-ID` | Looking up your record. The watermark ID is a 64-character SHA-256 digest (a fixed-length fingerprint of your data) |
+| `X-Watermark-ID` | Looking up your record. A 64-character SHA-256 digest of your data |
 | `X-Asset-ID`, `X-Source-Asset-ID` | Finding the output and original in the [asset library](/docs/api/assets) |
 | `X-Request-ID` | Recovery and support |
 | `Content-Type`, `Content-Disposition` | Native MIME type and suggested filename |
@@ -69,8 +63,8 @@ in `Content-Disposition`. **`202` contains JSON**, not a finished file.
 
 <Callout title="Keep the record behind the watermark">
   Etchv sorts your JSON keys, removes extra spaces, then hashes the result into the
-  watermark ID. The same data always gives the same watermark. Detection returns the
-  watermark ID, not your original JSON. Save the watermark ID with your record.
+  watermark ID, so the same data always gives the same watermark. Save it with your
+  record: [detection returns the ID, not your JSON](/docs/api/detect#interpret-the-result).
 </Callout>
 
 ## Native format preservation
@@ -88,11 +82,11 @@ Etchv reads the format from the file’s bytes, not its name. High-bit-depth and
 <Details title="Encoding, color and transparency">
 
 - JPEG: quality 100, 4:4:4 chroma. WebP: lossless. TIFF: lossless Deflate.
-- Some phone and camera JPEGs hold more images after the photo, such as an HDR gain map or previews. Etchv returns the watermarked photo alone as a JPEG: the other images are dropped, so they don't stay unwatermarked in the file. An HDR photo then shows as a standard photo. Detection reads the photo. Stereo, multi-angle and panorama JPEGs are refused, because their other views would be lost.
+- Some phone and camera JPEGs hold more images after the photo, such as an HDR gain map or previews. Etchv returns the watermarked photo alone as a JPEG: the other images are dropped rather than left unwatermarked. An HDR photo then shows as a standard photo. Detection reads the photo. Stereo, multi-angle and panorama JPEGs are refused, because their other views would be lost.
 - Palette and grayscale inputs may expand to RGB. GIF frames must be at most 1 MP.
-- 1-bit PNG, BMP, GIF and TIFF images expand to RGB. Line art and scanned text carry a watermark; a photo dithered to black-and-white dots usually cannot, and the request fails and its credit is refunded.
+- 1-bit PNG, BMP, GIF and TIFF images expand to RGB. Line art and scanned text carry a watermark; a photo dithered to black-and-white dots usually cannot, and the request then fails with its credit refunded.
 - RGB ICC profiles, EXIF and resolution are preserved where supported; other metadata is not guaranteed.
-- Embedded thumbnails of the original are removed rather than left unwatermarked: the EXIF thumbnail, and in PSD and PSB files Photoshop's thumbnail and any XMP thumbnails. If a camera stored its own preview inside its maker notes, those maker notes are removed; otherwise they're kept unchanged, like the rest of the EXIF.
+- Embedded thumbnails of the original are removed rather than left unwatermarked: the EXIF thumbnail, and in PSD and PSB files Photoshop's thumbnail and any XMP thumbnails. Maker notes that hold a camera's own preview are removed; otherwise they're kept unchanged, like the rest of the EXIF.
 - RGBA transparency is preserved. Verification composites onto white, so the watermark is carried by the visible pixels. Fully transparent frames cannot carry one, and a mostly transparent image, such as a few lines of text on a clear background, may not; the request then fails and its credit is refunded.
 - Encoding settings and file bytes may change. The final image must score at least 35 dB PSNR (a standard measure of how close it looks to the original), including loss from encoding.
 
@@ -111,20 +105,17 @@ them can affect recovery.
 
 Etchv opens the final output file and detects the watermark in every frame, TIFF
 page or combined layer image. It must find the exact watermark each time, and the
-dimensions must not change. A file that fails this check returns `422`. Failed jobs refund the credits held for them.
+dimensions must not change. A file that fails this check returns `422`, and its credits are refunded.
 
 </Details>
 
-## <span id="durable-execution-and-duplicate-requests" /><span id="retention" /><span id="choose-where-results-are-stored" />Retries and storage
-
-After a timeout, retry with the same idempotency key. Accepted work keeps running if you
-disconnect, and a retry does not add a charge.
+## <span id="retries-and-storage" /><span id="durable-execution-and-duplicate-requests" /><span id="retention" /><span id="choose-where-results-are-stored" />Next steps
 
 <Cards>
   <Card href="/docs/api/async#retry-safely" title="Retry and resume">
     Job states, timeouts and idempotency.
   </Card>
   <Card href="/docs/api/assets#files-and-records" title="Find saved files">
-    24-hour job results. Etchv files for up to a year. Records until deleted.
+    Retention for files and records.
   </Card>
 </Cards>
