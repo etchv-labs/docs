@@ -257,8 +257,8 @@
           "file": "guides/content-credentials.mdx",
           "title": "Content Credentials",
           "heading": "Recover Content Credentials from a watermark",
-          "description": "Recover a copy's C2PA manifest from its Etchv watermark through the public soft-binding resolver. Signing new files is coming soon.",
-          "updated": "2026-12-10"
+          "description": "Recover a copy's C2PA manifest from its Etchv watermark, a listed C2PA soft-binding algorithm, through the public resolver. Signing is coming soon.",
+          "updated": "2026-12-11"
         }
       ]
     },
