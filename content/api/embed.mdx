@@ -29,8 +29,6 @@ receipt without waiting. [Sync and async](/docs/api/async).
 | --- | --- |
 | `file` · required | Encoded image bytes. Maximum 50 MB and 40 MP across all frames/pages |
 | `data` · required | A non-empty JSON object, sent as a string. Use a reference to your own delivery record |
-| `visible` | Draw a [visible watermark](/docs/api/visible) first: text and/or a logo, as a JSON object sent as a string. JPEG, PNG and WebP only; no extra credits |
-| `logo` | Optional, with `visible`: a PNG, JPEG or WebP logo |
 
 Let your HTTP client set the multipart boundary.
 

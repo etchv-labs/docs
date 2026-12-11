@@ -33,7 +33,7 @@
           "title": "Plans and credits",
           "heading": "Plans, credits and rate limits",
           "description": "Start with a 7-day trial of 200 credits, then see what each plan includes, what each operation costs, the rate limits by plan and how to cancel.",
-          "updated": "2026-12-10"
+          "updated": "2026-12-11"
         }
       ]
     },
@@ -46,15 +46,7 @@
           "title": "Images",
           "heading": "Image watermarking API",
           "description": "POST /watermarks/images embeds an invisible watermark in an image and returns it in its original format with a watermark ID. Up to 50 MB and 40 MP.",
-          "updated": "2026-12-10"
-        },
-        {
-          "slug": "api/visible",
-          "file": "api/visible.mdx",
-          "title": "Visible watermarks",
-          "heading": "Visible watermark API",
-          "description": "Draw a text or logo watermark on a JPEG, PNG or WebP at full resolution for no credits, alone or together with the invisible watermark in one request.",
-          "updated": "2026-12-10"
+          "updated": "2026-12-11"
         },
         {
           "slug": "api/documents",
